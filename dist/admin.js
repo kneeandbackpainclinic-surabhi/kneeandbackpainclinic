@@ -314,6 +314,7 @@
     filtered.forEach(lead => {
       const clean10 = (lead.phone || '').replace(/[^0-9]/g, '').slice(-10);
       const isPaid = (lead.paymentStatus || '').toLowerCase().includes('paid');
+      const isFreeWhatsApp = (lead.paymentMethod === 'whatsapp_free_review') || (lead.status === 'Free WhatsApp Consultation Requested');
       const isPayAtClinic = (lead.paymentMethod || '').includes('clinic') || (lead.paymentStatus || '').includes('Clinic');
       const formattedDate = lead.createdAt
         ? new Date(lead.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -357,6 +358,7 @@
           <!-- Booking Status (Editable & Triggers WhatsApp) -->
           <td>
             <select class="status-select" data-id="${lead.id}" style="font-size: 0.78rem; padding: 4px 6px; border-radius: 4px; border: 1.5px solid var(--admin-border); font-weight: 600;">
+              <option value="Free WhatsApp Consultation Requested" ${lead.status === 'Free WhatsApp Consultation Requested' ? 'selected' : ''}>Free WhatsApp Review</option>
               <option value="Lead Captured" ${lead.status === 'Lead Captured' ? 'selected' : ''}>Lead Captured</option>
               <option value="Slot Selected" ${lead.status === 'Slot Selected' ? 'selected' : ''}>Slot Selected</option>
               <option value="Appointment Requested - Pay at Clinic" ${lead.status === 'Appointment Requested - Pay at Clinic' ? 'selected' : ''}>Pay at Clinic (Pending)</option>
@@ -369,11 +371,13 @@
 
           <!-- Fee & Payment -->
           <td>
-            ${isPaid 
-              ? '<span class="badge" style="background: #dcfce7; color: #166534; font-weight: 800;">Paid Online (₹800) ✓</span>' 
-              : (isPayAtClinic 
-                ? '<span class="badge" style="background: #fef8ee; color: #9a3412;">₹1,000 Due at Desk</span>' 
-                : '<span class="badge" style="background: #f1f5f9; color: #64748b;">Unpaid</span>')}
+            ${isFreeWhatsApp
+              ? '<span class="badge" style="background: #ecfdf5; color: #065f46; font-weight: 700;">Free WA Review (₹0)</span>'
+              : (isPaid 
+                ? '<span class="badge" style="background: #dcfce7; color: #166534; font-weight: 800;">Paid Online (₹800) ✓</span>' 
+                : (isPayAtClinic 
+                  ? '<span class="badge" style="background: #fef8ee; color: #9a3412;">₹1,000 Due at Desk</span>' 
+                  : '<span class="badge" style="background: #f1f5f9; color: #64748b;">Unpaid</span>'))}
           </td>
 
           <!-- WhatsApp Status -->

@@ -149,16 +149,25 @@
               </div>
               <h2 class="booking-card-title">Ask Dr. Surabhi Your Question</h2>
               <p class="booking-card-sub">
-                Just enter your name and question below, then send it in WhatsApp.
+                Enter your name, WhatsApp number, and question below—the send button will highlight once ready.
               </p>
             </div>
 
-            <!-- Simple 2-Field Form: Name + Question -->
+            <!-- Simple 3-Field Form: Name + WhatsApp Number + Question -->
             <div class="wa-quick-inputs" id="wa-details-fields">
               <div class="wa-field-group" id="wa-group-name">
                 <label for="wa-patient-name" class="form-label">Your Name <span class="required">*</span></label>
                 <input type="text" id="wa-patient-name" name="name" class="wa-quick-input" placeholder="e.g. Ramesh Kumar" required autocomplete="name" minlength="2">
                 <span class="form-error-msg" id="err-wa-name">Please enter your name (at least 2 characters).</span>
+              </div>
+
+              <div class="wa-field-group" id="wa-group-phone">
+                <label for="wa-patient-phone" class="form-label">WhatsApp Number <span class="required">*</span></label>
+                <div class="phone-input-wrap">
+                  <span class="phone-prefix">+91</span>
+                  <input type="tel" id="wa-patient-phone" name="phone" class="form-input phone-field" placeholder="98XXXXXXXX" required autocomplete="tel" maxlength="10" pattern="[6-9][0-9]{9}">
+                </div>
+                <span class="form-error-msg" id="err-wa-phone">Please enter a valid 10-digit WhatsApp number.</span>
               </div>
 
               <div class="wa-field-group" id="wa-group-question">
@@ -429,7 +438,7 @@
             <div class="step-badge">Step 1</div>
             <h3 class="step-title">Send Your Name &amp; Question on WhatsApp</h3>
             <p class="step-desc">
-              Enter your name and question above, then tap to send on WhatsApp. Adding X-rays, MRIs, or reports is completely optional.
+              Enter your name, WhatsApp number, and question above, then tap to send on WhatsApp. Adding X-rays, MRIs, or reports is completely optional.
             </p>
           </div>
 
@@ -815,44 +824,68 @@
 
       var heroCard = document.getElementById('hero-whatsapp-card');
       var nameInput = document.getElementById('wa-patient-name');
+      var phoneInput = document.getElementById('wa-patient-phone');
       var questionInput = document.getElementById('wa-patient-question');
       var nameGroup = document.getElementById('wa-group-name');
+      var phoneGroup = document.getElementById('wa-group-phone');
       var questionGroup = document.getElementById('wa-group-question');
+      var heroLaunchBtn = document.getElementById('btn-hero-whatsapp-launch');
       var feedbackBox = document.getElementById('wa-launched-feedback');
       var waLinks = document.querySelectorAll('.btn-launch-whatsapp');
 
+      function normalizeIndianPhone(raw) {
+        var digits = (raw || '').replace(/[^0-9]/g, '');
+        if (digits.length > 10) {
+          digits = digits.slice(-10);
+        }
+        return digits;
+      }
+
       function validateDetails(showErrors) {
         var nameVal = (nameInput && nameInput.value ? nameInput.value.trim() : '');
+        var phoneVal = normalizeIndianPhone(phoneInput ? phoneInput.value : '');
         var questionVal = (questionInput && questionInput.value ? questionInput.value.trim() : '');
 
         var isNameValid = nameVal.length >= 2;
+        var isPhoneValid = /^[6-9]\d{9}$/.test(phoneVal);
         var isQuestionValid = questionVal.length >= 5;
+        var isAllValid = isNameValid && isPhoneValid && isQuestionValid;
 
         if (showErrors) {
           if (nameGroup) nameGroup.classList.toggle('has-error', !isNameValid);
+          if (phoneGroup) phoneGroup.classList.toggle('has-error', !isPhoneValid);
           if (questionGroup) questionGroup.classList.toggle('has-error', !isQuestionValid);
         } else {
           if (isNameValid && nameGroup) nameGroup.classList.remove('has-error');
+          if (isPhoneValid && phoneGroup) phoneGroup.classList.remove('has-error');
           if (isQuestionValid && questionGroup) questionGroup.classList.remove('has-error');
         }
 
+        if (heroLaunchBtn) {
+          heroLaunchBtn.classList.toggle('is-ready', isAllValid);
+        }
+
         return {
-          valid: isNameValid && isQuestionValid,
+          valid: isAllValid,
           isNameValid: isNameValid,
+          isPhoneValid: isPhoneValid,
           isQuestionValid: isQuestionValid,
           name: nameVal,
+          phone: phoneVal,
           question: questionVal
         };
       }
 
       function buildWhatsAppUrl() {
         var nameVal = (nameInput && nameInput.value ? nameInput.value.trim() : '');
+        var phoneVal = normalizeIndianPhone(phoneInput ? phoneInput.value : '');
         var questionVal = (questionInput && questionInput.value ? questionInput.value.trim() : '');
 
         var lines = [
           'Namaste Dr. Surabhi,',
           '',
           'Name: ' + (nameVal || ''),
+          'WhatsApp Number: ' + (phoneVal ? '+91 ' + phoneVal : ''),
           'Question: ' + (questionVal || ''),
           '',
           '(Any X-ray / reports are optional — attaching below if available.)'
@@ -868,8 +901,64 @@
         });
       }
 
+      function getAttributionValue(key) {
+        try {
+          var urlParams = new URLSearchParams(window.location.search);
+          return urlParams.get(key) || sessionStorage.getItem('lead_' + key) || '';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function submitWhatsAppLeadToCRM(nameVal, phoneVal, questionVal) {
+        try {
+          var sid = sessionStorage.getItem('clinic_session_id') || ('sess_' + Date.now().toString(36));
+
+          fetch('/api/lead-intake', {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: nameVal,
+              phone: phoneVal,
+              concern: questionVal,
+              consultation_mode: 'whatsapp_free_review',
+              paymentMethod: 'whatsapp_free_review',
+              amount: 0,
+              slotPreference: 'Free WhatsApp Review (~48 Hr Reply)',
+              status: 'Free WhatsApp Consultation Requested',
+              paymentStatus: 'Free WhatsApp Review (₹0)',
+              whatsapp_consent: true,
+              session_id: sid,
+              sendConfirmation: false,
+              utm_source: getAttributionValue('utm_source'),
+              utm_medium: getAttributionValue('utm_medium'),
+              utm_campaign: getAttributionValue('utm_campaign'),
+              utm_content: getAttributionValue('utm_content') || 'ab_variant_b_whatsapp',
+              utm_term: getAttributionValue('utm_term'),
+              gclid: getAttributionValue('gclid')
+            })
+          }).catch(function(err) {
+            console.warn('WhatsApp lead CRM sync note:', err);
+          });
+        } catch (e) {
+          console.warn('WhatsApp lead sync notice:', e);
+        }
+      }
+
       if (nameInput) {
         nameInput.addEventListener('input', function() {
+          validateDetails(false);
+          syncAllWhatsAppLinks();
+        });
+      }
+
+      if (phoneInput) {
+        phoneInput.addEventListener('input', function() {
+          var cleaned = normalizeIndianPhone(phoneInput.value);
+          if (phoneInput.value !== cleaned && cleaned.length <= 10) {
+            phoneInput.value = cleaned;
+          }
           validateDetails(false);
           syncAllWhatsAppLinks();
         });
@@ -892,6 +981,8 @@
             }
             if (!check.isNameValid && nameInput) {
               nameInput.focus();
+            } else if (!check.isPhoneValid && phoneInput) {
+              phoneInput.focus();
             } else if (!check.isQuestionValid && questionInput) {
               questionInput.focus();
             }
@@ -900,6 +991,8 @@
 
           syncAllWhatsAppLinks();
           var trigger = link.getAttribute('data-wa-trigger') || 'unknown';
+
+          submitWhatsAppLeadToCRM(check.name, check.phone, check.question);
 
           if (feedbackBox) {
             feedbackBox.style.display = 'block';
@@ -922,6 +1015,7 @@
         });
       });
 
+      validateDetails(false);
       syncAllWhatsAppLinks();
     })();
   </script>

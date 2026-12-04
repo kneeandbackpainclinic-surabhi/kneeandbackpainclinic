@@ -4579,27 +4579,47 @@ body {
   gap: 9px;
   width: 100%;
   padding: 14px 18px;
-  background: #16a34a;
-  color: #ffffff;
-  border: 1.5px solid #15803d;
+  background: #e2e8f0;
+  color: #64748b;
+  border: 1.5px solid #cbd5e1;
   border-radius: 10px;
   font-size: 0.98rem;
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
-  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.25);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: none;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-whatsapp-cta:hover {
-  background: #15803d;
-  color: #ffffff;
-  transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(21, 128, 61, 0.3);
+  background: #cbd5e1;
+  color: #334155;
 }
 
-.btn-whatsapp-cta:active {
+.btn-whatsapp-cta.is-ready {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #15803d;
+  box-shadow: 0 10px 26px rgba(22, 163, 74, 0.34);
+  transform: translateY(-1px);
+  animation: waReadyPulse 1.8s ease-out 1;
+}
+
+.btn-whatsapp-cta.is-ready:hover {
+  background: #15803d;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(21, 128, 61, 0.38);
+}
+
+.btn-whatsapp-cta.is-ready:active {
   transform: translateY(0);
+}
+
+@keyframes waReadyPulse {
+  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
+  70% { box-shadow: 0 0 0 10px rgba(22, 163, 74, 0); }
+  100% { box-shadow: 0 10px 26px rgba(22, 163, 74, 0.34); }
 }
 
 .wa-launched-feedback {
