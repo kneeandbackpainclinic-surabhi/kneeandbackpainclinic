@@ -142,6 +142,30 @@
         window.gtag('event', eventName, safeParams);
       }
 
+      // ChatGPT / OpenAI Ad Pixel dispatch (if configured)
+      if (typeof window.oaiq === 'function') {
+        const oaiqEventId = `${eventName}_${params.lead_id || params.slot_date || params.dedupe_key || sid}`;
+        if (eventName === 'lead_saved') {
+          window.oaiq('measure', 'lead_created', {
+            content_name: safeParams.consultation_mode || 'consultation'
+          }, { event_id: `lead_${params.lead_id || sid}` });
+        } else if (eventName === 'whatsapp_consultation_started') {
+          window.oaiq('measure', 'lead_created', {
+            content_name: 'whatsapp_free_consultation'
+          }, { event_id: oaiqEventId });
+        } else if (eventName === 'checkout_started') {
+          window.oaiq('measure', 'checkout_started', {
+            value: Number(params.amount) || 800,
+            currency: 'INR'
+          }, { event_id: `chk_${params.lead_id || sid}` });
+        } else if (eventName === 'appointment_confirmed') {
+          window.oaiq('measure', 'appointment_scheduled', {
+            value: Number(params.amount) || 0,
+            currency: 'INR'
+          }, { event_id: `appt_${params.lead_id || sid}` });
+        }
+      }
+
       sessionStorage.setItem(dedupeKey, 'true');
       console.log(`[Tracking] Dispatched event: ${eventName}`, safeParams);
     } catch (err) {

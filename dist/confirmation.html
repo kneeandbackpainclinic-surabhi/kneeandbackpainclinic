@@ -20,6 +20,9 @@
 
   <link rel="stylesheet" href="style.css">
 
+  <!-- ChatGPT / OpenAI Ad Pixel -->
+  <script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"X3q1AW9hXj1AysAZeeHJdi",debug:true});</script>
+
   <!-- Google tag (gtag.js) - Base Configuration Only -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18534158307"></script>
   <script>
@@ -75,6 +78,22 @@
               currency: 'INR',
               transaction_id: leadId
             });
+          }
+
+          // 3. ChatGPT / OpenAI Ad Pixel Conversion Events (Deduplicated)
+          if (typeof window.oaiq === 'function') {
+            window.oaiq('measure', 'appointment_scheduled', {
+              value: isPaidParam ? 800 : 1000,
+              currency: 'INR'
+            }, { event_id: 'appt_' + leadId });
+
+            if (isPaidParam) {
+              window.oaiq('measure', 'order_created', {
+                value: 800,
+                currency: 'INR',
+                contents: [{ id: 'online_consultation', quantity: 1 }]
+              }, { event_id: 'order_' + leadId });
+            }
           }
         }
       } catch (err) {
