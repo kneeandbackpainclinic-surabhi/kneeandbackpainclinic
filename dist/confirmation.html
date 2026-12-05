@@ -83,6 +83,7 @@
           // 3. ChatGPT / OpenAI Ad Pixel Conversion Events (Deduplicated)
           if (typeof window.oaiq === 'function') {
             window.oaiq('measure', 'appointment_scheduled', {
+              type: 'customer_action',
               value: isPaidParam ? 800 : 1000,
               currency: 'INR'
             }, { event_id: 'appt_' + leadId });

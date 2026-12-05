@@ -160,6 +160,7 @@
           }, { event_id: `chk_${params.lead_id || sid}` });
         } else if (eventName === 'appointment_confirmed') {
           window.oaiq('measure', 'appointment_scheduled', {
+            type: 'customer_action',
             value: Number(params.amount) || 0,
             currency: 'INR'
           }, { event_id: `appt_${params.lead_id || sid}` });
