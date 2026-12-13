@@ -546,7 +546,7 @@ export async function dispatchStatusWhatsAppNotification({ lead, newStatus, acti
       variables: [
         patientName,
         'It is time to book your recommended follow-up consultation with Dr. Surabhi Vaidya at Charak Health Solutions.',
-        `As advised during your consultation, a follow-up assessment ${intervalText} ensures your knee/back recovery and joint mobility remain on track.`,
+        `As advised during your consultation, a follow-up assessment ${intervalText} supports ongoing review of your knee or back symptoms and mobility.`,
         'To choose your preferred follow-up slot, tap here: https://kneeandbackpainrelief.com or call our clinic at +91 90822 80274.'
       ],
       reference: `folup_${leadId}_${Date.now()}`,

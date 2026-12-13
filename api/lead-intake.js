@@ -2,6 +2,12 @@
 // Endpoint: POST /api/lead-intake
 // Purpose: Handles consultation enquiry capture, slot selection, and payment status updates
 
+import {
+  registerForWebinar,
+  joinWebinarWaitlist,
+  getRegistrationConfirmation
+} from './_lib/webinar-store.js';
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -15,12 +21,92 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
+  // GET: Return safe webinar confirmation summary by registration ID (no PII)
+  if (req.method === 'GET') {
+    const action = req.query?.action || '';
+    if (action === 'webinar_confirmation') {
+      const regId = (req.query?.reg_id || '').trim();
+      const webinarId = (req.query?.webinar_id || '').trim();
+      const info = await getRegistrationConfirmation(regId, webinarId);
+      if (!info) {
+        return res.status(404).json({ success: false, error: 'Registration not found' });
+      }
+      return res.status(200).json({ success: true, ...info });
+    }
+    return res.status(405).json({ error: 'Method not allowed. Use POST.' });
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
   try {
     const body = req.body || {};
+
+    // Route Webinar Registration & Waitlist submissions cleanly to the webinar store
+    if (
+      req.query?.type === 'webinar' ||
+      body.mode === 'webinar_registration' ||
+      body.action === 'webinar_register'
+    ) {
+      const result = await registerForWebinar({
+        name: body.name,
+        phone: body.phone,
+        webinarId: body.webinar_id || body.webinarId,
+        marketingConsent: Boolean(body.marketing_consent || body.marketingConsent),
+        attribution: {
+          utm_source: body.utm_source || body.utmSource || '',
+          utm_medium: body.utm_medium || body.utmMedium || '',
+          utm_campaign: body.utm_campaign || body.utmCampaign || '',
+          utm_content: body.utm_content || body.utmContent || '',
+          utm_term: body.utm_term || body.utmTerm || '',
+          gclid: body.gclid || '',
+          fbclid: body.fbclid || '',
+          referrer: body.referrer || ''
+        },
+        sessionId: body.session_id || body.sessionId || null,
+        visitorId: body.visitor_id || body.visitorId || null
+      });
+
+      if (!result.ok) {
+        return res.status(result.status || 400).json({
+          success: false,
+          error: result.error,
+          sessionClosed: Boolean(result.sessionClosed),
+          waitlistRequired: Boolean(result.waitlistRequired)
+        });
+      }
+      return res.status(200).json({ success: true, ...result });
+    }
+
+    if (
+      req.query?.type === 'waitlist' ||
+      body.mode === 'webinar_waitlist' ||
+      body.action === 'webinar_waitlist'
+    ) {
+      const result = await joinWebinarWaitlist({
+        name: body.name,
+        phone: body.phone,
+        webinarId: body.webinar_id || body.webinarId,
+        marketingConsent: Boolean(body.marketing_consent || body.marketingConsent),
+        attribution: {
+          utm_source: body.utm_source || body.utmSource || '',
+          utm_medium: body.utm_medium || body.utmMedium || '',
+          utm_campaign: body.utm_campaign || body.utmCampaign || '',
+          utm_content: body.utm_content || body.utmContent || '',
+          utm_term: body.utm_term || body.utmTerm || '',
+          gclid: body.gclid || '',
+          fbclid: body.fbclid || '',
+          referrer: body.referrer || ''
+        },
+        sessionId: body.session_id || body.sessionId || null,
+        visitorId: body.visitor_id || body.visitorId || null
+      });
+      if (!result.ok) {
+        return res.status(result.status || 400).json({ success: false, error: result.error });
+      }
+      return res.status(200).json({ success: true, ...result });
+    }
     const rawPhone = body.phone || '';
     const cleanPhone = rawPhone.replace(/[^0-9]/g, '').slice(-10);
 
@@ -164,8 +250,7 @@ export default async function handler(req, res) {
           utm_term: utmTerm,
           gclid: gclid,
           booking_type: bookingType,
-          consultation_mode: consultationMode,
-          session_id: sessionId,
+          notes: [notes, consultationMode ? `[Mode: ${consultationMode}]` : null, sessionId ? `[Session: ${sessionId}]` : null].filter(Boolean).join(' ') || null,
           created_at: createdAt
         };
 

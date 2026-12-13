@@ -44,8 +44,39 @@ const MIME_TYPES = {
   '.xml': 'application/xml; charset=utf-8'
 };
 
+// Mirror vercel.json permanent redirects with query parameter preservation
+const REDIRECTS = {
+  '/webinar': '/',
+  '/webinar.html': '/',
+  '/room': '/',
+  '/room.html': '/',
+  '/book': '/consultation',
+  '/book.html': '/consultation',
+  '/krp': '/consultation',
+  '/krp.html': '/consultation',
+  '/panchakarma': '/consultation',
+  '/panchakarma.html': '/consultation',
+  '/treatments': '/consultation',
+  '/treatments.html': '/consultation',
+  '/services': '/consultation',
+  '/services.html': '/consultation',
+  '/all-services': '/consultation',
+  '/contact': '/about-us',
+  '/contact-us': '/about-us',
+  '/contact.html': '/about-us',
+  '/contact-us.html': '/about-us',
+  '/shipping-policy': '/shipping-and-return-policy',
+  '/shipping-policy.html': '/shipping-and-return-policy',
+  '/terms': '/terms-and-conditions',
+  '/terms.html': '/terms-and-conditions',
+  '/refund-and-cancellation-policy': '/refund-policy'
+};
+
 const REWRITES = {
   '/': '/index.html',
+  '/consultation': '/consultation.html',
+  '/webinar-confirmed': '/webinar-confirmed.html',
+  '/patient-stories': '/patient-stories.html',
   '/blog': '/blog/index.html',
   '/blog/': '/blog/index.html',
   '/admin': '/admin.html',
@@ -58,17 +89,19 @@ const REWRITES = {
   '/free-whatsapp-consultation': '/free-whatsapp-consultation.html',
   '/whatsapp-consultation': '/free-whatsapp-consultation.html',
   '/privacy-policy': '/privacy-policy.html',
-  '/shipping-policy': '/shipping-policy.html',
   '/shipping-and-return-policy': '/shipping-and-return-policy.html',
   '/refund-policy': '/refund-policy.html',
-  '/terms': '/terms.html',
-  '/terms-and-conditions': '/terms-and-conditions.html',
-  '/webinar': '/index.html',
-  '/room': '/index.html'
+  '/terms-and-conditions': '/terms-and-conditions.html'
+};
+
+const API_REWRITES = {
+  '/api/webinar': { routeName: 'get-webinar-metrics', defaultQuery: {} },
+  '/api/webinar-register': { routeName: 'lead-intake', defaultQuery: { type: 'webinar' } },
+  '/api/test-whatsapp': { routeName: 'whatsapp-send', defaultQuery: { test: 'true' } },
+  '/join': { routeName: 'webinar-webhook', defaultQuery: { action: 'join' } }
 };
 
 const server = http.createServer(async (req, res) => {
-  // CORS Headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Admin-Key');
@@ -83,29 +116,43 @@ const server = http.createServer(async (req, res) => {
   const pathname = parsedUrl.pathname;
 
   // ---------------------------------------------------------------------------
-  // A. Serverless API Routing (/api/*)
+  // 0. Permanent Redirects (Preserve Query / Campaign Parameters)
   // ---------------------------------------------------------------------------
-  if (pathname.startsWith('/api/')) {
-    const routeName = pathname.replace('/api/', '').split('/')[0];
+  if (REDIRECTS[pathname]) {
+    const dest = REDIRECTS[pathname] + (parsedUrl.search || '');
+    res.statusCode = 308;
+    res.setHeader('Location', dest);
+    res.end(`Redirecting to ${dest}`);
+    return;
+  }
+
+  // ---------------------------------------------------------------------------
+  // A. Serverless API Routing (/api/* and /join)
+  // ---------------------------------------------------------------------------
+  if (pathname.startsWith('/api/') || API_REWRITES[pathname]) {
+    const apiAlias = API_REWRITES[pathname];
+    const routeName = apiAlias ? apiAlias.routeName : pathname.replace('/api/', '').split('/')[0];
     const apiFile = path.join(API_DIR, `${routeName}.js`);
 
     if (fs.existsSync(apiFile)) {
       try {
-        // Collect request body
         const buffers = [];
         for await (const chunk of req) {
           buffers.push(chunk);
         }
         const rawBody = Buffer.concat(buffers).toString();
 
-        req.query = Object.fromEntries(parsedUrl.searchParams.entries());
+        req.query = Object.assign(
+          {},
+          apiAlias ? apiAlias.defaultQuery : {},
+          Object.fromEntries(parsedUrl.searchParams.entries())
+        );
         try {
           req.body = rawBody ? JSON.parse(rawBody) : {};
         } catch {
           req.body = rawBody;
         }
 
-        // Add helper methods expected by Vercel serverless handlers
         res.status = (code) => {
           res.statusCode = code;
           return res;
@@ -141,7 +188,6 @@ const server = http.createServer(async (req, res) => {
   let targetPath = REWRITES[pathname] || pathname;
   let filePath = path.join(DIST_DIR, targetPath);
 
-  // If path is a directory, look for index.html inside it
   if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
     const indexPath = path.join(filePath, 'index.html');
     if (fs.existsSync(indexPath)) {
@@ -149,7 +195,6 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // If path doesn't have an extension, try appending .html
   if (!fs.existsSync(filePath) && !path.extname(filePath)) {
     if (fs.existsSync(`${filePath}.html`)) {
       filePath = `${filePath}.html`;
@@ -163,27 +208,18 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Content-Type', mime);
     fs.createReadStream(filePath).pipe(res);
   } else {
-    // 404 fallback to index.html for SPA-like navigation
-    const indexFallback = path.join(DIST_DIR, 'index.html');
-    if (fs.existsSync(indexFallback)) {
-      res.statusCode = 200;
-      res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      fs.createReadStream(indexFallback).pipe(res);
-    } else {
-      res.statusCode = 404;
-      res.end('Not Found');
-    }
+    res.statusCode = 404;
+    res.end('Not Found');
   }
 });
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n======================================================`);
-  console.log(`🌿 Dr. Surabhi Knee & Back Pain Clinic - Local Server`);
+  console.log(`🌿 Dr. Surabhi Vaidya Clinic - Local Server`);
   console.log(`======================================================`);
-  console.log(`📍 Local URL:     http://localhost:${PORT}`);
-  console.log(`📋 Admin URL:     http://localhost:${PORT}/admin.html`);
-  console.log(`📲 Direct UPI:    http://localhost:${PORT}/pay-upi`);
-  console.log(`⚡ API Endpoints: http://localhost:${PORT}/api/cal-direct`);
+  console.log(`📍 Webinar Home:  http://localhost:${PORT}/`);
+  console.log(`📍 Consultation:  http://localhost:${PORT}/consultation`);
+  console.log(`📋 Admin URL:     http://localhost:${PORT}/admin`);
   console.log(`======================================================\n`);
 });
 

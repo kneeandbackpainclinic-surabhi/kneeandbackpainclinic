@@ -44,6 +44,8 @@ ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'p
 ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS slot_date TEXT;
 ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS slot_time TEXT;
 ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS follow_up_required BOOLEAN DEFAULT false;
+ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS consultation_mode TEXT DEFAULT 'in_clinic';
+ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS session_id TEXT;
 
 -- Marketing attribution & deduplication columns
 ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS utm_source TEXT;
@@ -58,7 +60,7 @@ ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS recovery_step TEXT;
 ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS recovery_last_sent_at TIMESTAMPTZ;
 ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS opted_out BOOLEAN DEFAULT false;
 
--- 3. Historical preservation of 'webinar_event_logs' (read-only historical storage)
+-- 3. Historical preservation & active structured event store in 'webinar_event_logs'
 CREATE TABLE IF NOT EXISTS public.webinar_event_logs (
     id BIGSERIAL PRIMARY KEY,
     webinar_id TEXT NOT NULL,
@@ -70,11 +72,66 @@ CREATE TABLE IF NOT EXISTS public.webinar_event_logs (
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- 4. Enable Row Level Security (RLS)
+CREATE INDEX IF NOT EXISTS idx_webinar_event_logs_lookup
+    ON public.webinar_event_logs (webinar_id, event_type, email);
+
+-- 4. Optional Dedicated Webinar Tables (if run in Supabase SQL Editor)
+-- Note: Backend operates seamlessly on public.webinar_event_logs out-of-the-box
+-- and mirrors/supports these tables when present.
+CREATE TABLE IF NOT EXISTS public.webinar_events (
+    webinar_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    subtitle TEXT,
+    speaker TEXT DEFAULT 'Dr. Surabhi Vaidya',
+    date_display TEXT NOT NULL,
+    time_display TEXT NOT NULL,
+    timezone TEXT DEFAULT 'Asia/Kolkata',
+    start_iso TIMESTAMPTZ NOT NULL,
+    registration_closes_at TIMESTAMPTZ,
+    status TEXT DEFAULT 'open',
+    join_url TEXT,
+    next_session JSONB,
+    ad_spend JSONB DEFAULT '{}'::jsonb,
+    min_sample_visitors INTEGER DEFAULT 30,
+    min_sample_registrations INTEGER DEFAULT 5,
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.webinar_registrations (
+    registration_id TEXT PRIMARY KEY,
+    webinar_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    marketing_consent BOOLEAN DEFAULT false,
+    source TEXT DEFAULT 'direct',
+    utm_source TEXT,
+    utm_medium TEXT,
+    utm_campaign TEXT,
+    utm_content TEXT,
+    utm_term TEXT,
+    gclid TEXT,
+    session_id TEXT,
+    visitor_id TEXT,
+    confirmation_whatsapp JSONB DEFAULT '{}'::jsonb,
+    reminders JSONB DEFAULT '{}'::jsonb,
+    join_clicks INTEGER DEFAULT 0,
+    join_clicked_at TIMESTAMPTZ,
+    attended BOOLEAN DEFAULT false,
+    attended_at TIMESTAMPTZ,
+    attendance_source TEXT,
+    opted_out BOOLEAN DEFAULT false,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    UNIQUE (webinar_id, phone)
+);
+
+-- 5. Enable Row Level Security (RLS)
 ALTER TABLE public.leads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.webinar_event_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.webinar_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.webinar_registrations ENABLE ROW LEVEL SECURITY;
 
--- 5. Safe RLS Policies
+-- 6. Safe RLS Policies
 DROP POLICY IF EXISTS "Allow public insert to leads" ON public.leads;
 CREATE POLICY "Allow public insert to leads" ON public.leads
     FOR INSERT WITH CHECK (true);
@@ -89,4 +146,12 @@ CREATE POLICY "Allow update for all" ON public.leads
 
 DROP POLICY IF EXISTS "Allow all for webinar logs" ON public.webinar_event_logs;
 CREATE POLICY "Allow all for webinar logs" ON public.webinar_event_logs
+    FOR ALL USING (true);
+
+DROP POLICY IF EXISTS "Allow all for webinar events" ON public.webinar_events;
+CREATE POLICY "Allow all for webinar events" ON public.webinar_events
+    FOR ALL USING (true);
+
+DROP POLICY IF EXISTS "Allow all for webinar registrations" ON public.webinar_registrations;
+CREATE POLICY "Allow all for webinar registrations" ON public.webinar_registrations
     FOR ALL USING (true);

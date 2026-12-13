@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Webinar Seat Confirmed | Dr. Surabhi Vaidya</title>
+  <meta name="description" content="Your seat for Dr. Surabhi Vaidya's free live online webinar is confirmed. Joining details will be sent to your registered WhatsApp number.">
+  <meta name="robots" content="noindex, follow">
+
+  <!-- Favicon Logo -->
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/logo.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+  <!-- Fonts: Inter + Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/style.css">
+
+  <!-- ChatGPT / OpenAI Ad Pixel -->
+  <script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"X3q1AW9hXj1AysAZeeHJdi",debug:true});</script>
+
+  <!-- Google tag (gtag.js) - Base Configuration Only -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18534158307"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'AW-18534158307');
+  </script>
+
+  <style>
+    .confirmation-page-wrapper {
+      min-height: 100vh;
+      background: linear-gradient(180deg, #faf8f5 0%, #f3efe6 100%);
+      padding: 40px 16px 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .pass-card {
+      max-width: 600px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 16px 40px rgba(20, 48, 38, 0.1);
+      border: 1.5px solid var(--border-card);
+      overflow: hidden;
+    }
+    .pass-header {
+      background: linear-gradient(135deg, var(--primary-deep) 0%, var(--primary-forest) 100%);
+      color: #ffffff;
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .pass-celebration { font-size: 2.6rem; margin-bottom: 8px; }
+    .pass-title {
+      font-size: 1.6rem;
+      font-family: var(--font-serif);
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .pass-subtitle { font-size: 0.92rem; color: #d1fae5; }
+    .pass-body {
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .instructions-card {
+      background: #eef7ed;
+      border: 1.5px solid #86efac;
+      border-radius: 12px;
+      padding: 18px;
+      font-size: 0.96rem;
+      color: #14532d;
+      line-height: 1.6;
+      font-weight: 500;
+    }
+    .pass-meta-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border-light);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+    .pass-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      border-bottom: 1px dashed #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .pass-meta-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .meta-label { color: var(--text-muted); font-size: 0.84rem; }
+    .meta-value { font-weight: 700; color: var(--primary-deep); text-align: right; }
+    .pass-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+  <div class="confirmation-page-wrapper">
+    <div class="pass-card">
+      <div class="pass-header">
+        <div class="pass-celebration" aria-hidden="true">✅</div>
+        <h1 class="pass-title" id="conf-heading">Webinar Seat Confirmed</h1>
+        <p class="pass-subtitle">Free live online webinar with Dr. Surabhi Vaidya</p>
+      </div>
+
+      <div class="pass-body">
+        <div class="instructions-card" id="conf-main-message">
+          Your seat is confirmed for Sunday, 17 January 2027 at 11:00 AM IST. We’ll send the joining details to your registered WhatsApp number. Please plan to attend live, as no recording will be shared.
+        </div>
+
+        <div class="pass-meta-box">
+          <div class="pass-meta-row">
+            <span class="meta-label">Registration Reference:</span>
+            <span class="meta-value" id="conf-reg-id">Confirmed</span>
+          </div>
+          <div class="pass-meta-row">
+            <span class="meta-label">Speaker:</span>
+            <span class="meta-value">Dr. Surabhi Vaidya (BAMS, MBA)</span>
+          </div>
+          <div class="pass-meta-row">
+            <span class="meta-label">Scheduled Date:</span>
+            <span class="meta-value" id="conf-date">Sunday, 17 January 2027</span>
+          </div>
+          <div class="pass-meta-row">
+            <span class="meta-label">Start Time:</span>
+            <span class="meta-value" id="conf-time">11:00 AM IST (Asia/Kolkata)</span>
+          </div>
+          <div class="pass-meta-row">
+            <span class="meta-label">Format:</span>
+            <span class="meta-value">Live only · No recording</span>
+          </div>
+          <div class="pass-meta-row">
+            <span class="meta-label">Joining Details:</span>
+            <span class="meta-value">Sent via WhatsApp</span>
+          </div>
+        </div>
+
+        <div class="pass-actions">
+          <a href="/" class="btn btn-primary btn-block">← Return to Webinar Page</a>
+          <a href="/blog" class="btn btn-secondary btn-block">Read Knee &amp; Back Pain Health Guides</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var params = new URLSearchParams(window.location.search);
+      var regId = params.get('reg_id') || '';
+      var webinarId = params.get('webinar_id') || 'webinar_2027_01_17';
+      var isRepeat = params.get('repeat') === '1';
+
+      var elRegId = document.getElementById('conf-reg-id');
+      var elMsg = document.getElementById('conf-main-message');
+      var elDate = document.getElementById('conf-date');
+      var elTime = document.getElementById('conf-time');
+
+      if (regId && elRegId) elRegId.textContent = regId;
+
+      function applyConfirmationInfo(info) {
+        if (!info) return;
+        if (info.confirmationMessage && elMsg) elMsg.textContent = info.confirmationMessage;
+        if (info.webinar) {
+          if (info.webinar.date_display && elDate) elDate.textContent = info.webinar.date_display;
+          if (info.webinar.time_display && elTime) {
+            elTime.textContent = info.webinar.time_display + ' (' + (info.webinar.timezone || 'Asia/Kolkata') + ')';
+          }
+        }
+      }
+
+      try {
+        if (regId) {
+          var cached = window.sessionStorage.getItem('webinar_conf_' + regId);
+          if (cached) applyConfirmationInfo(JSON.parse(cached));
+        }
+      } catch (e) {}
+
+      if (regId) {
+        fetch('/api/lead-intake?action=webinar_confirmation&reg_id=' + encodeURIComponent(regId) + '&webinar_id=' + encodeURIComponent(webinarId))
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && data.success) applyConfirmationInfo(data);
+          })
+          .catch(function () {});
+      }
+
+      // Deduplicated Primary Conversion Event (ONLY when reg_id is present, NOT repeat, and NEVER on refresh; ZERO PII!)
+      if (regId && !isRepeat) {
+        try {
+          var dedupeKey = 'webinar_confirmed_dedupe_' + regId;
+          if (!window.sessionStorage.getItem(dedupeKey)) {
+            window.sessionStorage.setItem(dedupeKey, 'true');
+
+            var utmSrc = params.get('utm_source') || window.sessionStorage.getItem('lead_utm_source') || '';
+            var gclid = params.get('gclid') || window.sessionStorage.getItem('lead_gclid') || '';
+            var sourceLabel = gclid || utmSrc === 'google' ? 'google_ads' : (utmSrc || 'direct');
+
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+              event: 'webinar_registration_confirmed',
+              webinar_id: webinarId,
+              registration_id: regId,
+              acquisition_source: sourceLabel
+            });
+
+            if (typeof window.gtag === 'function') {
+              window.gtag('event', 'webinar_registration_confirmed', {
+                webinar_id: webinarId,
+                registration_id: regId,
+                acquisition_source: sourceLabel
+              });
+            }
+
+            if (typeof window.oaiq === 'function') {
+              window.oaiq('measure', 'lead_created', {
+                content_name: 'webinar_registration'
+              }, { event_id: 'webreg_' + regId });
+            }
+
+            // Report client-tracked conversion to DB for discrepancy monitoring (zero PII)
+            fetch('/api/get-webinar-metrics', {
+              method: 'POST',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'track',
+                webinar_id: webinarId,
+                stage: 'client_registration_tracked',
+                source: sourceLabel,
+                registration_id: regId,
+                session_id: window.sessionStorage.getItem('clinic_session_id') || null
+              })
+            }).catch(function () {});
+          }
+        } catch (err) {}
+      }
+    })();
+  </script>
+</body>
+</html>

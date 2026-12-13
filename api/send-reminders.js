@@ -13,6 +13,15 @@ import {
   CLINIC_UPI_VPA,
   CLINIC_UPI_QR_URL
 } from './_lib/whatsapp-templates.js';
+import {
+  getActiveWebinarEvent,
+  dispatchWebinarWhatsApp,
+  isPhoneOptedOut,
+  setPhoneOptOut,
+  computeWebinarAnalytics,
+  recordFunnelEvent,
+  supabaseFetch
+} from './_lib/webinar-store.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', true);
@@ -69,6 +78,7 @@ export default async function handler(req, res) {
       } catch (dbErr) {
         console.warn('Opt-out database sync warning:', dbErr.message);
       }
+      await setPhoneOptOut(cleanPhone, true);
     }
 
     return res.status(200).json({
@@ -85,8 +95,29 @@ export default async function handler(req, res) {
 
   if (isTest && testPhone) {
     const cleanPhone = String(testPhone).replace(/[^0-9]/g, '').slice(-10);
-    const testName = query.name || body.name || 'Patient';
-    const scenario = query.scenario || body.scenario || '30min'; // '30min' | 'incomplete' | 'abandoned'
+    const testName = query.name || body.name || 'Participant';
+    const scenario = query.scenario || body.scenario || '30min'; // '30min' | 'incomplete' | 'abandoned' | 'confirmation' | '24h' | '1h' | 'joining'
+    const reqType = query.type || body.type || '';
+
+    if (reqType === 'webinar' || ['confirmation', '24h', '1h', 'joining'].includes(scenario)) {
+      const webinar = await getActiveWebinarEvent(query.webinar_id || body.webinar_id);
+      const waRes = await dispatchWebinarWhatsApp({
+        toPhone: cleanPhone,
+        name: testName,
+        webinar,
+        kind: scenario === '30min' ? 'confirmation' : scenario,
+        registrationId: 'TEST-WEB',
+        isTest: true,
+        apiKeyOverride: agentBandhuKey
+      });
+      return res.status(waRes.sent ? 200 : 400).json({
+        success: waRes.sent,
+        action: `test_webinar_${scenario}_dispatched`,
+        recipient: formatPhoneNumber(cleanPhone),
+        webinar_id: webinar.webinar_id,
+        ...waRes
+      });
+    }
 
     if (!agentBandhuKey) {
       return res.status(400).json({
@@ -186,7 +217,9 @@ export default async function handler(req, res) {
       sweepType,
       reminders30m: { checked: 0, sent: 0, skipped: 0, details: [] },
       recoveryIncomplete: { checked: 0, sent: 0, skipped: 0, details: [] },
-      recoveryAbandoned: { checked: 0, sent: 0, skipped: 0, details: [] }
+      recoveryAbandoned: { checked: 0, sent: 0, skipped: 0, details: [] },
+      webinarReminders: { checked: 0, sent: 0, skipped: 0, failed: 0, details: [] },
+      dailyChecks: null
     };
 
     // -------------------------------------------------------------------------
@@ -558,6 +591,140 @@ export default async function handler(req, res) {
             sweepResults.recoveryAbandoned.details.push({ id: lead.id, error: waErr.message });
           }
         }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // SWEEP D: Scheduled Webinar Reminders (24h, 1h, Joining) & Daily Checks
+    // -------------------------------------------------------------------------
+    if (sweepType === 'all' || sweepType === 'webinar') {
+      try {
+        const webinar = await getActiveWebinarEvent(query.webinar_id || body.webinar_id);
+        const startMs = new Date(webinar.start_iso).getTime();
+        const msUntilStart = Number.isFinite(startMs) ? (startMs - nowMs) : null;
+
+        const regResp = await supabaseFetch(
+          `webinar_event_logs?webinar_id=eq.${encodeURIComponent(webinar.webinar_id)}&event_type=eq.webinar_registration&order=id.asc`
+        );
+        const regRows = regResp.ok ? await regResp.json() : [];
+        sweepResults.webinarReminders.checked = (regRows || []).length;
+
+        // Determine active reminder milestones based on IST time until webinar start
+        // 24h reminder: 22h to 25h before start
+        // 1h reminder: 35m to 75m before start
+        // Joining details: 0 to 2h before start (when join_url is present)
+        let dueKind = null;
+        if (msUntilStart !== null) {
+          if (msUntilStart <= 25 * 3600 * 1000 && msUntilStart >= 22 * 3600 * 1000) {
+            dueKind = '24h';
+          } else if (msUntilStart <= 75 * 60 * 1000 && msUntilStart >= 35 * 60 * 1000) {
+            dueKind = '1h';
+          } else if (msUntilStart <= 2 * 3600 * 1000 && msUntilStart > 0 && String(webinar.join_url || '').trim()) {
+            dueKind = 'joining';
+          }
+        }
+        if (query.force_webinar_kind && ['24h', '1h', 'joining'].includes(query.force_webinar_kind)) {
+          dueKind = query.force_webinar_kind;
+        }
+
+        for (const row of regRows || []) {
+          const d = Object.assign({}, row.event_data || {});
+          const reminders = Object.assign({}, d.reminders || {});
+          let dirty = false;
+
+          // Mark expired reminder windows so late/post-event runs never send stale reminders
+          if (msUntilStart !== null) {
+            if (msUntilStart < 22 * 3600 * 1000 && !reminders['24h']) {
+              reminders['24h'] = { status: 'skipped_expired', at: now.toISOString() };
+              dirty = true;
+            }
+            if (msUntilStart < 30 * 60 * 1000 && !reminders['1h']) {
+              reminders['1h'] = { status: 'skipped_expired', at: now.toISOString() };
+              dirty = true;
+            }
+            if (msUntilStart <= 0 && !reminders['joining']) {
+              reminders['joining'] = { status: 'skipped_expired', at: now.toISOString() };
+              dirty = true;
+            }
+          }
+
+          if (dueKind && !reminders[dueKind]) {
+            const optedOut = Boolean(d.opted_out) || (await isPhoneOptedOut(d.phone));
+            if (optedOut) {
+              reminders[dueKind] = { status: 'skipped_opted_out', at: now.toISOString() };
+              d.opted_out = true;
+              dirty = true;
+              sweepResults.webinarReminders.skipped++;
+            } else if (agentBandhuKey) {
+              const waRes = await dispatchWebinarWhatsApp({
+                toPhone: d.phone,
+                name: d.name,
+                webinar,
+                kind: dueKind,
+                registrationId: d.registration_id,
+                apiKeyOverride: agentBandhuKey
+              });
+              reminders[dueKind] = {
+                status: waRes.sent ? 'sent' : 'failed',
+                at: now.toISOString(),
+                error: waRes.sent ? null : (waRes.error || 'Delivery failed')
+              };
+              dirty = true;
+              if (waRes.sent) {
+                sweepResults.webinarReminders.sent++;
+                sweepResults.webinarReminders.details.push({ id: d.registration_id, kind: dueKind, status: 'SENT' });
+              } else {
+                sweepResults.webinarReminders.failed++;
+                sweepResults.webinarReminders.details.push({ id: d.registration_id, kind: dueKind, status: 'FAILED', error: waRes.error });
+                await recordFunnelEvent({
+                  webinarId: webinar.webinar_id,
+                  stage: 'wa_delivery_failed',
+                  source: d.source || 'direct',
+                  registrationId: d.registration_id,
+                  meta: { kind: dueKind, error: waRes.error || 'Delivery failed' }
+                });
+              }
+            }
+          } else if (dirty) {
+            sweepResults.webinarReminders.skipped++;
+          }
+
+          if (dirty) {
+            d.reminders = reminders;
+            await supabaseFetch(`webinar_event_logs?id=eq.${row.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ event_data: d })
+            }).catch(() => {});
+          }
+        }
+
+        // Daily Health Check Snapshot (once per IST day or when ?run_checks=true)
+        const istDateKey = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // YYYY-MM-DD
+        const checkSnapResp = await supabaseFetch(
+          `webinar_event_logs?webinar_id=eq.${encodeURIComponent(webinar.webinar_id)}&event_type=eq.daily_health_check&email=eq.${istDateKey}&limit=1`
+        );
+        const existingSnap = checkSnapResp.ok ? await checkSnapResp.json() : [];
+
+        if (query.run_checks === 'true' || !Array.isArray(existingSnap) || existingSnap.length === 0) {
+          const analytics = await computeWebinarAnalytics(webinar.webinar_id);
+          sweepResults.dailyChecks = analytics.dailyChecks;
+          await supabaseFetch('webinar_event_logs', {
+            method: 'POST',
+            body: JSON.stringify({
+              webinar_id: webinar.webinar_id,
+              email: istDateKey,
+              event_type: 'daily_health_check',
+              event_data: {
+                date_ist: istDateKey,
+                checks: analytics.dailyChecks,
+                totals: analytics.totals,
+                checked_at: now.toISOString()
+              }
+            })
+          }).catch(() => {});
+        }
+      } catch (webErr) {
+        console.warn('Webinar reminder sweep notice:', webErr.message);
       }
     }
 
