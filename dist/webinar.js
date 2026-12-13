@@ -176,12 +176,14 @@
 
         var targetSelector = activeWebinar.effective_status === 'waitlist' ? '#webinar-waitlist-form' : '#webinar-register-form';
         var formEl = document.querySelector(targetSelector);
+        var cardEl = document.getElementById('webinar-form-card') || formEl;
         if (formEl) {
           e.preventDefault();
-          formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          var isMobile = window.innerWidth <= 768;
+          cardEl.scrollIntoView({ behavior: 'smooth', block: isMobile ? 'start' : 'center' });
           var firstInput = formEl.querySelector('input[type="text"]');
           if (firstInput) {
-            setTimeout(function () { firstInput.focus(); }, 300);
+            setTimeout(function () { firstInput.focus({ preventScroll: true }); }, 350);
           }
         }
       });

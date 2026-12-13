@@ -39,6 +39,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 20px;
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
 }
@@ -58,7 +59,8 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-serif);
   font-weight: 700;
   color: var(--primary-deep);
-  line-height: 1.25;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
   overflow-wrap: break-word;
   word-wrap: break-word;
 }
@@ -99,13 +101,17 @@ img {
 }
 
 .section-padding {
-  padding: 60px 0;
+  padding: 44px 0;
 }
 
 @media (min-width: 768px) {
   .section-padding {
-    padding: 85px 0;
+    padding: 76px 0;
   }
+}
+
+.text-center {
+  text-align: center;
 }
 
 .bg-sand {
@@ -122,28 +128,44 @@ img {
 .section-header {
   text-align: center;
   max-width: 760px;
-  margin: 0 auto 40px;
+  margin: 0 auto 36px;
 }
 
-.eyebrow {
+.eyebrow,
+.section-tag {
   display: inline-block;
+  font-family: var(--font-body);
   font-size: 0.76rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   color: var(--accent-terracotta);
   margin-bottom: 10px;
 }
 
-.section-header h2 {
-  font-size: clamp(1.85rem, 4.5vw, 2.6rem);
-  margin-bottom: 14px;
+.section-tag {
+  background: rgba(194, 94, 59, 0.08);
+  border: 1px solid rgba(194, 94, 59, 0.22);
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
 }
 
-.section-header p {
-  font-size: 1.05rem;
+.section-header h2,
+.section-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 4.2vw, 2.5rem);
+  color: var(--primary-deep);
+  margin-bottom: 12px;
+}
+
+.section-header p,
+.section-lead {
+  font-size: 1.02rem;
   color: var(--text-muted);
-  line-height: 1.6;
+  line-height: 1.62;
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* ==========================================================================
@@ -235,18 +257,37 @@ img {
   }
 }
 
-.announcement-text {
+.announcement-text,
+.announcement-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
-.pulse-dot {
+.announcement-sep {
+  opacity: 0.45;
+  margin: 0 4px;
+}
+
+@media (max-width: 640px) {
+  .announcement-bar {
+    padding: 7px 12px;
+    font-size: 0.78rem;
+  }
+  .announcement-contact {
+    display: none;
+  }
+}
+
+.pulse-dot,
+.live-dot {
   width: 8px;
   height: 8px;
   background-color: #4ade80;
   border-radius: 50%;
   display: inline-block;
+  flex-shrink: 0;
   box-shadow: 0 0 8px #4ade80;
 }
 
@@ -317,12 +358,14 @@ img {
   gap: 10px;
 }
 
-.brand-logo-img {
-  width: 40px;
-  height: 40px;
+.brand-logo-img,
+img.brand-logo {
+  width: 44px;
+  height: 44px;
   object-fit: contain;
   flex-shrink: 0;
   display: block;
+  border-radius: 8px;
 }
 
 .brand-logo {
@@ -330,18 +373,31 @@ img {
   line-height: 1;
 }
 
-.brand-name {
-  font-size: 1.05rem;
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-name,
+.brand-title {
+  font-family: var(--font-body);
+  font-size: 1.02rem;
   font-weight: 800;
   color: var(--primary-deep);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.025em;
+  line-height: 1.2;
   display: block;
 }
 
-.brand-tagline {
-  font-size: 0.72rem;
+.brand-tagline,
+.brand-subtitle {
+  font-family: var(--font-body);
+  font-size: 0.73rem;
+  font-weight: 500;
   color: var(--text-muted);
+  line-height: 1.25;
   display: block;
 }
 
@@ -1851,21 +1907,22 @@ cal-inline {
 }
 
 .scheduler-day-tab {
-  flex: 0 0 74px;
-  min-width: 74px;
+  flex: 0 0 auto;
+  min-width: 84px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 10px 6px;
-  border: 1.5px solid #e2e8f0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border-light);
   border-radius: 8px;
   background: #ffffff;
   color: var(--primary-deep);
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
+  white-space: nowrap;
 }
 
 .scheduler-day-tab:hover {
@@ -2199,11 +2256,12 @@ cal-inline {
 
 .phone-prefix {
   padding: 11px 12px;
-  background: #f8fafc;
+  background: var(--bg-page);
   border-right: 1.5px solid var(--border-light);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   color: var(--primary-deep);
+  flex-shrink: 0;
 }
 
 .phone-input-wrap .phone-field {
@@ -2259,15 +2317,20 @@ cal-inline {
 .consent-checkbox-label {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  font-size: 0.76rem;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 0.79rem;
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: 1.45;
   cursor: pointer;
 }
 
 .consent-checkbox-label input[type="checkbox"] {
   margin-top: 2px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  cursor: pointer;
   accent-color: var(--primary-sage);
 }
 
@@ -2663,8 +2726,8 @@ cal-inline {
    STICKY BOOKING BAR (DESKTOP & MOBILE)
    ========================================================================== */
 
-body {
-  padding-bottom: 74px;
+body:has(.sticky-booking-bar) {
+  padding-bottom: 78px;
 }
 
 .sticky-booking-bar {
@@ -2718,8 +2781,8 @@ body {
 }
 
 @media (max-width: 640px) {
-  body {
-    padding-bottom: 68px;
+  body:has(.sticky-booking-bar) {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
   }
 
   .sticky-bar-info {
@@ -2727,18 +2790,22 @@ body {
   }
 
   .sticky-booking-bar {
-    padding: 10px 16px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
   }
 
   .sticky-bar-inner {
     justify-content: center;
   }
 
+  .sticky-booking-bar .btn,
   .sticky-booking-bar .btn-open-booking {
     width: 100%;
     text-align: center;
-    padding: 13px 20px;
-    font-size: 1.02rem;
+    padding: 12px 16px;
+    font-size: 0.95rem;
+    min-height: 46px;
+    white-space: normal;
+    line-height: 1.25;
   }
 }
 
@@ -3590,7 +3657,37 @@ body {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
+}
+
+@media (min-width: 861px) {
+  .header-inner {
+    padding: 8px 20px;
+    gap: 12px;
+  }
+  .brand-link {
+    flex-shrink: 0;
+  }
+  .brand-title,
+  .brand-subtitle {
+    white-space: nowrap;
+  }
+  .nav-links {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+  .nav-links .nav-link {
+    white-space: nowrap;
+    font-size: 0.84rem;
+  }
+  .header-actions {
+    flex-shrink: 0;
+  }
+  .header-actions .btn {
+    white-space: nowrap;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+  }
 }
 
 @media (max-width: 860px) {
@@ -3610,7 +3707,7 @@ body {
   }
 
   .brand-title {
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     line-height: 1.15;
   }
 
@@ -3630,6 +3727,7 @@ body {
     overflow-x: auto;
     white-space: nowrap;
     -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
     scrollbar-width: none;
     padding: 4px 0 2px;
     gap: 8px;
@@ -3640,12 +3738,16 @@ body {
   }
 
   .nav-links .nav-link {
-    display: inline-block;
-    background: #f1ede4;
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    scroll-snap-align: start;
+    background: var(--bg-sand);
+    border: 1px solid var(--border-light);
     color: var(--primary-deep);
     padding: 5px 12px;
     border-radius: 999px;
-    font-size: 0.76rem;
+    font-size: 0.77rem;
     font-weight: 600;
     text-decoration: none;
     flex-shrink: 0;
@@ -3654,7 +3756,14 @@ body {
   .nav-links .nav-link:hover,
   .nav-links .nav-link.active {
     background: var(--primary-forest);
+    border-color: var(--primary-forest);
     color: #ffffff;
+  }
+}
+
+@media (max-width: 640px) {
+  .webinar-landing-body .header-actions {
+    display: none;
   }
 }
 
@@ -3743,16 +3852,16 @@ body {
 }
 
 /* Mobile-Friendly Sticky Booking Bar */
-@media (max-width: 768px) {
+@media (max-width: 768px) and (min-width: 641px) {
   .sticky-booking-bar {
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 9px 16px;
   }
 
   .sticky-bar-inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
   }
 
   .sticky-bar-info {
@@ -3760,23 +3869,25 @@ body {
   }
 
   .sticky-bar-label {
-    font-size: 0.84rem;
+    font-size: 0.86rem;
     font-weight: 700;
   }
 
   .sticky-bar-clinic {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     display: block;
-    color: #cbd5e1;
+    color: var(--text-muted);
   }
 
   .sticky-booking-bar .btn {
-    padding: 9px 14px;
-    font-size: 0.82rem;
+    padding: 10px 16px;
+    font-size: 0.84rem;
     white-space: nowrap;
     flex-shrink: 0;
   }
+}
 
+@media (max-width: 768px) {
   .hero-form-card {
     padding: 20px 16px;
   }
@@ -4667,37 +4778,60 @@ body {
 
 
 /* ==========================================================================
-   WEBINAR HOMEPAGE STYLES
+   WEBINAR HOMEPAGE STYLES (Aligned to Charak Warm Botanical Palette)
    ========================================================================== */
+#register,
+#what-you-learn,
+#speaker,
+#faq {
+  scroll-margin-top: 16px;
+}
+
 .webinar-eyebrow {
   display: inline-block;
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: var(--accent-terracotta, #c25e3b);
-  margin-bottom: 10px;
-  letter-spacing: 0.01em;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-terracotta);
+  margin-bottom: 4px;
+}
+
+.webinar-hero-section {
+  padding: 28px 0 68px;
+}
+
+.webinar-hero-section .hero-grid {
+  gap: 32px;
+}
+
+.webinar-hero-section .hero-form-card {
+  padding: 20px 22px;
+  gap: 12px;
 }
 
 .webinar-hero-schedule-block {
-  background: #ffffff;
-  border: 1.5px solid #d1fae5;
-  border-radius: 14px;
-  padding: 16px 18px;
-  margin: 16px 0 20px;
-  box-shadow: 0 8px 24px rgba(20, 48, 38, 0.06);
+  background: var(--bg-card);
+  border: 1.5px solid rgba(27, 67, 50, 0.2);
+  border-radius: var(--radius-md);
+  padding: 15px 18px;
+  margin: 2px 0 4px;
+  box-shadow: var(--shadow-md);
 }
 
 .webinar-datetime-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.96rem;
-  color: var(--primary-deep, #143026);
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  border-radius: 8px;
+  font-size: 0.94rem;
+  color: var(--primary-deep);
+  background: var(--primary-light);
+  border: 1px solid rgba(45, 106, 79, 0.25);
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
   margin-bottom: 12px;
+  line-height: 1.35;
 }
 
 .webinar-hero-cta-wrap {
@@ -4705,14 +4839,25 @@ body {
 }
 
 .webinar-hero-microcopy {
-  font-size: 0.86rem;
-  color: #475569;
+  font-size: 0.85rem;
+  color: var(--text-muted);
   line-height: 1.5;
   margin: 0;
 }
 
+.webinar-form-card .booking-card-header {
+  border-bottom: 1px solid var(--border-light);
+  padding-bottom: 12px;
+}
+
+.webinar-form-card .booking-tag {
+  background: var(--primary-light);
+  border-color: rgba(45, 106, 79, 0.25);
+  color: var(--primary-forest);
+}
+
 .webinar-form-card .form-group {
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .webinar-form-card .form-group.has-error .form-input,
@@ -4727,10 +4872,10 @@ body {
 
 .webinar-service-notice {
   font-size: 0.82rem;
-  color: #166534;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  border-radius: 8px;
+  color: var(--primary-forest);
+  background: var(--primary-light);
+  border: 1px solid rgba(45, 106, 79, 0.22);
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
   line-height: 1.45;
   margin: 6px 0 0;
@@ -4742,16 +4887,16 @@ body {
   background: #fef2f2;
   border: 1px solid #fecaca;
   color: #991b1b;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 0.85rem;
   font-weight: 600;
 }
 
 .webinar-waitlist-notice {
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #92400e;
-  border-radius: 8px;
+  background: var(--accent-gold-light);
+  border: 1px solid rgba(198, 146, 59, 0.45);
+  color: #7c4a0e;
+  border-radius: var(--radius-sm);
   padding: 12px;
   font-size: 0.86rem;
   line-height: 1.45;
@@ -4761,10 +4906,10 @@ body {
 .webinar-waitlist-success {
   margin-top: 12px;
   padding: 12px;
-  background: #ecfdf5;
-  border: 1px solid #6ee7b7;
-  color: #065f46;
-  border-radius: 8px;
+  background: var(--primary-light);
+  border: 1px solid rgba(45, 106, 79, 0.35);
+  color: var(--primary-deep);
+  border-radius: var(--radius-sm);
   font-size: 0.88rem;
   font-weight: 600;
 }
@@ -4775,16 +4920,20 @@ body {
   gap: 22px;
 }
 
-@media (max-width: 900px) {
-  .webinar-outcomes-grid {
-    grid-template-columns: 1fr;
-  }
+.webinar-outcome-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.webinar-outcome-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary-sage);
 }
 
 .webinar-session-summary-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
   padding: 16px 18px;
   margin-top: 18px;
   display: flex;
@@ -4798,8 +4947,8 @@ body {
   gap: 12px;
   flex-wrap: wrap;
   font-size: 0.9rem;
-  color: #475569;
-  border-bottom: 1px dashed #e2e8f0;
+  color: var(--text-muted);
+  border-bottom: 1px dashed var(--border-light);
   padding-bottom: 8px;
 }
 
@@ -4809,5 +4958,62 @@ body {
 }
 
 .webinar-summary-row strong {
-  color: var(--primary-deep, #143026);
+  color: var(--primary-deep);
+}
+
+@media (max-width: 900px) {
+  .webinar-outcomes-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .webinar-hero-section {
+    padding: 24px 0 40px;
+  }
+
+  .webinar-hero-section .hero-grid {
+    gap: 24px;
+  }
+
+  .webinar-hero-section .hero-content {
+    gap: 12px;
+  }
+
+  .webinar-hero-section .hero-title {
+    font-size: 1.72rem;
+    line-height: 1.22;
+  }
+
+  .webinar-hero-schedule-block {
+    padding: 14px;
+  }
+
+  .webinar-datetime-pill {
+    display: flex;
+    font-size: 0.88rem;
+    width: 100%;
+  }
+
+  .webinar-hero-cta-wrap .btn {
+    width: 100%;
+  }
+
+  .webinar-outcome-card {
+    padding: 20px 18px;
+  }
+
+  .bio-cta-wrap .btn {
+    width: 100%;
+  }
+
+  .final-cta-card {
+    padding: 32px 20px;
+    margin-top: 32px;
+  }
+
+  .final-cta-actions .btn {
+    width: 100%;
+  }
 }

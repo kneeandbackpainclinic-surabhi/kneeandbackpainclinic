@@ -24,25 +24,25 @@
   <style>
     .legal-page-wrap {
       min-height: 80vh;
-      padding: 48px 16px 80px;
-      background: #fbf9f5;
+      padding: 40px 16px 64px;
+      background: var(--bg-page);
     }
     .legal-container {
       max-width: 860px;
       margin: 0 auto;
-      background: #ffffff;
-      border: 1px solid var(--border-color, #e5e0d8);
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
       border-radius: 16px;
-      padding: 48px 40px;
-      box-shadow: 0 10px 30px rgba(20, 48, 38, 0.05);
+      padding: 44px 36px;
+      box-shadow: var(--shadow-md);
     }
     .legal-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 4px 12px;
-      background: #eef7ed;
-      color: #166534;
+      background: var(--primary-light);
+      color: var(--primary-forest);
       font-size: 0.78rem;
       font-weight: 700;
       border-radius: 999px;
@@ -51,28 +51,28 @@
       letter-spacing: 0.05em;
     }
     .legal-title {
-      font-family: var(--font-serif, 'Playfair Display', serif);
-      font-size: 2.2rem;
-      color: var(--primary-deep, #143026);
+      font-family: var(--font-serif);
+      font-size: clamp(1.7rem, 3.5vw, 2.2rem);
+      color: var(--primary-deep);
       margin-bottom: 8px;
     }
     .legal-subtitle {
       font-size: 0.95rem;
-      color: #64748b;
-      margin-bottom: 32px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid #f1efe9;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-light);
     }
     .legal-content h2 {
-      font-family: var(--font-serif, 'Playfair Display', serif);
+      font-family: var(--font-serif);
       font-size: 1.35rem;
-      color: var(--primary-deep, #143026);
+      color: var(--primary-deep);
       margin: 28px 0 12px;
     }
     .legal-content p, .legal-content li {
       font-size: 0.95rem;
       line-height: 1.75;
-      color: #334155;
+      color: var(--text-main);
       margin-bottom: 14px;
     }
     .legal-content ul {
@@ -80,12 +80,13 @@
       margin-bottom: 18px;
     }
     .meta-box {
-      background: #f1efe9;
+      background: var(--bg-sand);
+      border: 1px solid var(--border-light);
       border-radius: 8px;
       padding: 16px 20px;
       margin-top: 32px;
       font-size: 0.88rem;
-      color: #475569;
+      color: var(--text-muted);
     }
     @media (max-width: 640px) {
       .legal-container { padding: 28px 20px; }
