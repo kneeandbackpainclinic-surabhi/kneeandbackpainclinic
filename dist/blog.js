@@ -78,15 +78,15 @@
     });
   }
 
-  // 4. Track Consultation CTA Clicks
+  // 4. Track Webinar CTA Clicks
   function setupCtaTracking() {
-    document.querySelectorAll('.btn-blog-cta, .btn-open-booking').forEach(btn => {
+    document.querySelectorAll('.btn-blog-cta, .webinar-cta-link').forEach(btn => {
       btn.addEventListener('click', () => {
         const articleSlug = document.body.dataset.articleSlug || 'blog_index';
         const ctaPos = btn.dataset.position || 'in_article_card';
         const ctaText = (btn.textContent || '').trim();
 
-        trackBlogEvent('blog_consultation_cta_click', {
+        trackBlogEvent('blog_webinar_cta_click', {
           article_slug: articleSlug,
           cta_position: ctaPos,
           cta_text: ctaText
@@ -95,7 +95,7 @@
     });
   }
 
-  // 5. Sticky Consultation Bar Visibility
+  // 5. Sticky Webinar Bar Visibility
   function setupStickyBar() {
     const stickyBar = document.getElementById('sticky-booking-bar');
     if (!stickyBar) return;
