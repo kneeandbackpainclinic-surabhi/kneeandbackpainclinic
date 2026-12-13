@@ -3490,6 +3490,11 @@ body:has(.sticky-booking-bar) {
   margin-bottom: 20px;
 }
 
+.article-body .in-article-cta strong,
+.in-article-cta strong {
+  color: #ffffff;
+}
+
 .in-article-cta-meta {
   display: flex;
   flex-wrap: wrap;
