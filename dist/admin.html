@@ -67,7 +67,7 @@
         <button type="button" class="btn-admin-nav" id="btn-refresh-data" title="Reload leads from database">
           🔄 Sync Database
         </button>
-        <button type="button" class="btn-admin-nav" id="logout-btn" style="background: #f1f5f9; color: #dc2626;">
+        <button type="button" class="btn-admin-nav btn-admin-logout" id="logout-btn">
           Log Out
         </button>
       </div>
@@ -224,7 +224,7 @@
               <input type="text" id="wev-ad-spend" class="search-input" style="width:100%; font-family: monospace;" placeholder='{"google_ads": 0}'>
             </div>
             <div style="grid-column: 1 / -1; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-              <button type="submit" class="btn-login" id="btn-save-webinar-event" style="padding:10px 18px; background:#1b4332; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Save Event Settings</button>
+              <button type="submit" class="btn-admin-primary" id="btn-save-webinar-event">Save Event Settings</button>
               <button type="button" class="btn-admin-nav" id="btn-send-joining-wa">📲 Send Joining Details on WhatsApp</button>
               <button type="button" class="btn-admin-nav" id="btn-open-attendance-import">📥 Import Attendance (CSV / Phones)</button>
             </div>
@@ -235,7 +235,7 @@
         <div style="background: #fff; border: 1.5px solid var(--admin-border); border-radius: 12px; padding: 18px; margin-top: 20px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <h3 style="font-size: 1.05rem; margin: 0;">👥 Webinar Registrants (<span id="webinar-reg-count">0</span>)</h3>
-            <input type="text" id="webinar-reg-search" class="search-input" placeholder="Search registrant name, phone, source..." style="min-width:240px;">
+            <input type="text" id="webinar-reg-search" class="search-input" placeholder="Search name, phone, source..." style="min-width:220px;">
           </div>
           <div class="table-responsive">
             <table class="leads-table">
@@ -344,7 +344,7 @@
       <section id="tab-leads" class="tab-content" aria-labelledby="tab-leads-title">
         
         <div class="leads-toolbar">
-          <input type="text" id="search-input" class="search-input" placeholder="Search by patient name, phone, or concern..." style="min-width: 280px;">
+          <input type="text" id="search-input" class="search-input" placeholder="Search name, phone, or concern..." style="min-width: 240px;">
 
           <select id="filter-status" class="filter-select">
             <option value="all">All Booking Statuses</option>
@@ -522,7 +522,7 @@
       <textarea id="staff-notes-textarea" rows="4" style="width: 100%; padding: 10px; border-radius: 6px; border: 1.5px solid var(--admin-border); font-family: inherit; font-size: 0.88rem;" placeholder="Add private clinic notes regarding reports, symptoms, or follow-up details..."></textarea>
       <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px;">
         <button type="button" class="btn-admin-nav" id="btn-cancel-notes">Cancel</button>
-        <button type="button" class="btn-login" id="btn-save-notes" style="padding: 8px 16px; background: #1b4332; color: #ffffff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">Save Notes</button>
+        <button type="button" class="btn-admin-primary" id="btn-save-notes">Save Notes</button>
       </div>
     </div>
   </div>
@@ -566,7 +566,7 @@
 
       <div style="display: flex; gap: 8px; justify-content: flex-end;">
         <button type="button" class="btn-admin-nav" id="btn-cancel-followup">Cancel</button>
-        <button type="button" class="btn-login" id="btn-send-followup" style="padding: 8px 18px; background: #0369a1; color: #ffffff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">
+        <button type="button" class="btn-admin-primary" id="btn-send-followup" style="background: #0369a1; border-color: #0369a1;">
           Send Follow-Up WhatsApp →
         </button>
       </div>
@@ -583,7 +583,7 @@
       <textarea id="attendance-import-textarea" rows="6" style="width: 100%; padding: 10px; border-radius: 6px; border: 1.5px solid var(--admin-border); font-family: monospace; font-size: 0.84rem;" placeholder="9820145872&#10;WREG-ABC123-456"></textarea>
       <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px;">
         <button type="button" class="btn-admin-nav" id="btn-cancel-attendance-import">Cancel</button>
-        <button type="button" class="btn-login" id="btn-submit-attendance-import" style="padding: 8px 16px; background: #1b4332; color: #ffffff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">Mark Attended →</button>
+        <button type="button" class="btn-admin-primary" id="btn-submit-attendance-import">Mark Attended →</button>
       </div>
     </div>
   </div>
