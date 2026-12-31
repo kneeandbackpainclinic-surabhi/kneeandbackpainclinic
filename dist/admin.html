@@ -131,6 +131,10 @@
           <select id="wf-campaign" class="filter-select"><option value="">All Campaigns</option></select>
           <select id="wf-keyword" class="filter-select"><option value="">All Keywords</option></select>
           <select id="wf-device" class="filter-select"><option value="">All Devices</option></select>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:600; color:var(--admin-text); padding:0 4px;">
+            <input type="checkbox" id="wf-exclude-tests" checked>
+            Exclude Test Registrations
+          </label>
           <button type="button" class="btn-admin-nav" id="btn-apply-wf-filters">Apply Filters</button>
           <button type="button" class="btn-admin-nav" id="btn-reset-wf-filters">Reset</button>
         </div>
@@ -144,6 +148,7 @@
           <div class="metric-card"><span class="metric-label">2. Register CTA Clicks</span><span class="metric-value" id="wkpi-cta">0</span><span class="metric-sub" id="wkpi-cta-rate">—</span></div>
           <div class="metric-card"><span class="metric-label">3. Form Starts</span><span class="metric-value" id="wkpi-starts">0</span><span class="metric-sub" id="wkpi-starts-rate">—</span></div>
           <div class="metric-card"><span class="metric-label">Form Abandonment</span><span class="metric-value" id="wkpi-abandon" style="color:#dc2626;">0</span><span class="metric-sub" id="wkpi-abandon-rate">—</span></div>
+          <div class="metric-card"><span class="metric-label">Form Errors</span><span class="metric-value" id="wkpi-errors" style="color:#b45309;">0</span><span class="metric-sub">Validation &amp; submit errors</span></div>
           <div class="metric-card"><span class="metric-label">4. DB Registrations</span><span class="metric-value" id="wkpi-regs" style="color:#16a34a;">0</span><span class="metric-sub" id="wkpi-waitlist">Waitlist: 0 (separate)</span></div>
           <div class="metric-card"><span class="metric-label">Reg. Conversion Rate</span><span class="metric-value" id="wkpi-cvr" style="color:#15803d;">—</span><span class="metric-sub">Registrations / Visitors</span></div>
           <div class="metric-card"><span class="metric-label">Consult / Call Clicks</span><span class="metric-value" id="wkpi-secondary" style="font-size:1.25rem;">0 / 0</span><span class="metric-sub" id="wkpi-video-stats">Video: 0 / 0 / 0</span></div>
@@ -270,6 +275,7 @@
                   <th>WA Confirmation</th>
                   <th>Join Clicks</th>
                   <th>Attendance</th>
+                  <th>Type</th>
                 </tr>
               </thead>
               <tbody id="webinar-regs-tbody">

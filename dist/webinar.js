@@ -380,7 +380,7 @@
           stickyBar.classList.remove('is-hidden');
         }
       });
-    }, { threshold: 0.15 });
+    }, { threshold: 0.05 });
 
     observer.observe(formTarget);
   }
@@ -439,16 +439,18 @@
     var submitBtn = document.getElementById('btn-webinar-submit');
     var errorBanner = document.getElementById('webinar-form-error-banner');
 
-    function markFormStarted() {
+    function markFormStarted(ev) {
       if (formStarted) return;
+      var val = ev && ev.target && typeof ev.target.value === 'string' ? ev.target.value.trim() : '';
+      if (!val) return;
       formStarted = true;
       trackFunnelStage('registration_form_start');
     }
 
+    // Trigger registration_form_start ONLY when user begins entering information (not focus/empty submit)
     [nameInput, phoneInput].forEach(function (el) {
       if (!el) return;
-      el.addEventListener('focus', markFormStarted, { once: true });
-      el.addEventListener('input', markFormStarted, { once: true });
+      el.addEventListener('input', markFormStarted);
     });
 
     form.addEventListener('submit', async function (e) {
@@ -457,23 +459,28 @@
 
       var rawName = (nameInput ? nameInput.value : '').trim();
       var cleanPhone = normalizePhone(phoneInput ? phoneInput.value : '');
-      var hasErr = false;
+      var nameInvalid = !rawName || rawName.length < 2;
+      var phoneInvalid = !cleanPhone;
 
-      if (!rawName || rawName.length < 2) {
+      if (nameInvalid) {
         document.getElementById('group-webinar-name')?.classList.add('has-error');
-        hasErr = true;
       } else {
         document.getElementById('group-webinar-name')?.classList.remove('has-error');
       }
 
-      if (!cleanPhone) {
+      if (phoneInvalid) {
         document.getElementById('group-webinar-phone')?.classList.add('has-error');
-        hasErr = true;
       } else {
         document.getElementById('group-webinar-phone')?.classList.remove('has-error');
       }
 
-      if (hasErr) return;
+      if (nameInvalid || phoneInvalid) {
+        var valReason = (nameInvalid && phoneInvalid)
+          ? 'validation_name_and_phone'
+          : (nameInvalid ? 'validation_name' : 'validation_phone');
+        trackFunnelStage('registration_form_error', { meta: { reason: valReason } });
+        return;
+      }
 
       if (submitBtn) {
         submitBtn.disabled = true;
@@ -545,7 +552,9 @@
           errorBanner.textContent = err.message || 'Unable to save registration right now. Please try again.';
           errorBanner.style.display = 'block';
         }
-        trackFunnelStage('registration_form_error', { meta: { reason: (err.message || 'error').slice(0, 100) } });
+        trackFunnelStage('registration_form_error', {
+          meta: { reason: /network|fetch/i.test(err.message || '') ? 'network_error' : 'submission_failed' }
+        });
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;

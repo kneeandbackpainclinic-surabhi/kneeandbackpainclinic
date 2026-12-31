@@ -5334,3 +5334,64 @@ body:has(.sticky-booking-bar) {
     grid-template-columns: 1fr;
   }
 }
+
+/* Mobile Layout Hardening (360px, 390px, 412px, 430px) */
+body.webinar-landing-body {
+  overflow-x: hidden;
+}
+
+@media (max-width: 480px) {
+  body.webinar-landing-body {
+    padding-bottom: 92px;
+  }
+
+  .webinar-hero-section {
+    padding: 18px 0 32px;
+  }
+
+  .webinar-hero-section .hero-title {
+    font-size: 1.58rem;
+    line-height: 1.22;
+  }
+
+  .webinar-hero-section .hero-subheadline {
+    font-size: 0.94rem;
+    line-height: 1.5;
+  }
+
+  .webinar-format-badges {
+    gap: 6px;
+  }
+
+  .webinar-format-badge {
+    font-size: 0.72rem;
+    padding: 4px 10px;
+  }
+
+  .webinar-trust-strip {
+    font-size: 0.84rem;
+    padding: 8px 12px;
+  }
+
+  .sticky-booking-bar .sticky-bar-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding-top: 8px;
+    padding-bottom: 10px;
+  }
+
+  .sticky-booking-bar .sticky-bar-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.74rem;
+  }
+
+  .sticky-booking-bar .btn {
+    width: 100%;
+    padding: 11px 14px;
+    font-size: 0.94rem;
+  }
+}

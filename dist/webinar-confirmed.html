@@ -107,7 +107,13 @@
 <body>
 
   <div class="confirmation-page-wrapper">
-    <div class="pass-card">
+    <div class="pass-card" id="conf-verifying" style="padding: 40px 24px; text-align: center;">
+      <p style="font-size: 1rem; color: var(--primary-deep); font-weight: 600; margin: 0;">
+        Verifying your registration reference...
+      </p>
+    </div>
+
+    <div class="pass-card" id="pass-card" style="display: none;">
       <div class="pass-header">
         <div class="pass-celebration" aria-hidden="true">✅</div>
         <h1 class="pass-title" id="conf-heading">Webinar Seat Confirmed</h1>
@@ -147,12 +153,14 @@
         </div>
 
         <div class="pass-actions">
-          <a href="#" id="btn-add-google-cal" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">
-            📅 Add to Google Calendar
-          </a>
-          <button type="button" id="btn-download-ics" class="btn btn-secondary btn-block">
-            Download Calendar Invite (.ics)
-          </button>
+          <div id="pass-calendar-actions" style="display: none; flex-direction: column; gap: 10px;">
+            <a href="#" id="btn-add-google-cal" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">
+              📅 Add to Google Calendar
+            </a>
+            <button type="button" id="btn-download-ics" class="btn btn-secondary btn-block">
+              Download Calendar Invite (.ics)
+            </button>
+          </div>
           <a href="/" class="btn btn-secondary btn-block">← Return to Webinar Page</a>
           <a href="/blog" class="btn btn-secondary btn-block">Read Knee &amp; Back Pain Health Guides</a>
         </div>
@@ -231,8 +239,29 @@
         }
       }
 
-      if (regId && elRegId) elRegId.textContent = regId;
+      var elVerifying = document.getElementById('conf-verifying');
+      var elPassCard = document.getElementById('pass-card');
+      var elCalActions = document.getElementById('pass-calendar-actions');
+
+      // Immediately redirect if registration reference is missing
+      if (!regId) {
+        window.location.replace('/#webinar-register-form');
+        return;
+      }
+
+      if (elRegId) elRegId.textContent = regId;
       updateCalendarLinks(activeWebinarInfo);
+
+      function redirectToForm() {
+        window.location.replace('/#webinar-register-form');
+      }
+
+      function revealConfirmedCard(info) {
+        if (info) applyConfirmationInfo(info);
+        if (elVerifying) elVerifying.style.display = 'none';
+        if (elPassCard) elPassCard.style.display = 'block';
+        if (elCalActions) elCalActions.style.display = 'flex';
+      }
 
       function applyConfirmationInfo(info) {
         if (!info) return;
@@ -246,13 +275,6 @@
           updateCalendarLinks(activeWebinarInfo);
         }
       }
-
-      try {
-        if (regId) {
-          var cached = window.sessionStorage.getItem('webinar_conf_' + regId);
-          if (cached) applyConfirmationInfo(JSON.parse(cached));
-        }
-      } catch (e) {}
 
       // Fire deduplicated Google Ads conversion ONLY after DB confirmation & zero PII
       function fireConfirmedConversions() {
@@ -345,19 +367,20 @@
         } catch (err) {}
       }
 
-      if (regId) {
-        fetch('/api/lead-intake?action=webinar_confirmation&reg_id=' + encodeURIComponent(regId) + '&webinar_id=' + encodeURIComponent(webinarId))
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (data) {
-            if (data && data.success) {
-              applyConfirmationInfo(data);
-              if (data.found) {
-                fireConfirmedConversions();
-              }
-            }
-          })
-          .catch(function () {});
-      }
+      // Always validate registration reference against the database before displaying confirmation or calendar options
+      fetch('/api/lead-intake?action=webinar_confirmation&reg_id=' + encodeURIComponent(regId) + '&webinar_id=' + encodeURIComponent(webinarId))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (data && data.success && data.found === true) {
+            revealConfirmedCard(data);
+            fireConfirmedConversions();
+          } else {
+            redirectToForm();
+          }
+        })
+        .catch(function () {
+          redirectToForm();
+        });
     })();
   </script>
 </body>

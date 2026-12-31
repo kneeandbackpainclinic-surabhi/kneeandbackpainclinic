@@ -913,6 +913,28 @@ export async function markWebinarAttendance({
   return { ok: patchResp.ok, registration: d };
 }
 
+export async function markWebinarTestFlag({
+  webinarId = DEFAULT_WEBINAR_ID,
+  registrationId = null,
+  isTest = false
+}) {
+  if (!registrationId) return { ok: false, error: 'Missing registration_id' };
+  const resp = await supabaseFetch(
+    `webinar_event_logs?webinar_id=eq.${encodeURIComponent(webinarId)}&event_type=eq.webinar_registration&order=id.asc`
+  );
+  if (!resp.ok) return { ok: false, error: 'Database query failed' };
+  const rows = await resp.json();
+  const match = (rows || []).find(r => (r.event_data || {}).registration_id === registrationId);
+  if (!match) return { ok: false, notFound: true, error: 'Registrant not found for this webinar' };
+
+  const d = Object.assign({}, match.event_data, { is_test: Boolean(isTest) });
+  const patchResp = await supabaseFetch(`webinar_event_logs?id=eq.${match.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ event_data: d })
+  });
+  return { ok: patchResp.ok, registration: d };
+}
+
 export async function computeWebinarAnalytics(requestedWebinarId, filters = {}) {
   const event = await getActiveWebinarEvent(requestedWebinarId);
   const webinarId = event.webinar_id;
@@ -965,7 +987,10 @@ export async function computeWebinarAnalytics(requestedWebinarId, filters = {}) 
     return true;
   };
 
-  const registrations = allRegistrations.filter(matchesFilters);
+  const excludeTests = filters.excludeTests !== false;
+  const filteredRegsAll = allRegistrations.filter(matchesFilters);
+  const testRegistrationsCount = filteredRegsAll.filter(r => r.is_test === true).length;
+  const registrations = excludeTests ? filteredRegsAll.filter(r => r.is_test !== true) : filteredRegsAll;
   const events = allEvents.filter(matchesFilters);
 
   const initBucket = (source) => ({
@@ -998,6 +1023,8 @@ export async function computeWebinarAnalytics(requestedWebinarId, filters = {}) 
 
   const uniqueVisitorIds = new Set();
   const uniqueVisitorBySrc = new Map();
+  const formStartSessionSet = new Set();
+  const formStartBySrc = new Map();
   const buttonLocations = {};
   let formErrors = 0;
   let duplicatePrevented = 0;
@@ -1022,7 +1049,10 @@ export async function computeWebinarAnalytics(requestedWebinarId, filters = {}) 
       const loc = ev.button_location || 'unknown';
       buttonLocations[loc] = (buttonLocations[loc] || 0) + 1;
     } else if (ev.stage === 'form_start' || ev.stage === 'registration_form_start') {
-      b.form_starts++;
+      const sid = ev.session_id || ev.visitor_id || ev._id;
+      formStartSessionSet.add(sid);
+      if (!formStartBySrc.has(src)) formStartBySrc.set(src, new Set());
+      formStartBySrc.get(src).add(sid);
     } else if (ev.stage === 'registration_error' || ev.stage === 'registration_form_error') {
       formErrors++;
     } else if (ev.stage === 'duplicate_registration_prevented') {
@@ -1056,6 +1086,9 @@ export async function computeWebinarAnalytics(requestedWebinarId, filters = {}) 
 
   for (const [src, set] of uniqueVisitorBySrc.entries()) {
     getBucket(src).unique_visitors = set.size;
+  }
+  for (const [src, set] of formStartBySrc.entries()) {
+    getBucket(src).form_starts = set.size;
   }
 
   // Database is source of truth for registrations, WA delivery, join clicks, and attendance
@@ -1103,7 +1136,7 @@ export async function computeWebinarAnalytics(requestedWebinarId, filters = {}) 
   }
 
   const totalCtaClicks = Array.from(bySourceMap.values()).reduce((s, x) => s + x.cta_clicks, 0);
-  const totalFormStarts = Array.from(bySourceMap.values()).reduce((s, x) => s + x.form_starts, 0);
+  const totalFormStarts = formStartSessionSet.size;
   for (const b of bySourceMap.values()) {
     b.form_abandonment = Math.max(0, b.form_starts - b.registrations);
   }
@@ -1112,8 +1145,11 @@ export async function computeWebinarAnalytics(requestedWebinarId, filters = {}) 
     unique_visitors: uniqueVisitorIds.size,
     cta_clicks: totalCtaClicks,
     form_starts: totalFormStarts,
+    form_errors: formErrors,
     form_abandonment: Math.max(0, totalFormStarts - registrations.length),
     registrations: registrations.length,
+    test_registrations_excluded: excludeTests ? testRegistrationsCount : 0,
+    test_registrations_total: testRegistrationsCount,
     consultation_clicks: totalConsultationClicks,
     call_clicks: totalCallClicks,
     video_plays: totalVideoPlays,
@@ -1231,7 +1267,7 @@ export async function computeWebinarAnalytics(requestedWebinarId, filters = {}) 
       keywords: Array.from(optKeywords).sort(),
       devices: Array.from(optDevices).sort()
     },
-    registrations,
+    registrations: filteredRegsAll,
     waitlist
   };
 }

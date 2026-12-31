@@ -12,6 +12,7 @@ import {
   saveWebinarEvent,
   recordFunnelEvent,
   markWebinarAttendance,
+  markWebinarTestFlag,
   computeWebinarAnalytics,
   dispatchWebinarWhatsApp,
   isPhoneOptedOut,
@@ -115,7 +116,8 @@ export default async function handler(req, res) {
         source: (req.query?.source || '').trim(),
         campaign: (req.query?.campaign || '').trim(),
         keyword: (req.query?.keyword || '').trim(),
-        device: (req.query?.device || '').trim()
+        device: (req.query?.device || '').trim(),
+        excludeTests: req.query?.exclude_tests !== '0' && req.query?.exclude_tests !== 'false'
       };
 
       const [analytics, events] = await Promise.all([
@@ -206,6 +208,18 @@ export default async function handler(req, res) {
           return res.status(resAtt.notFound ? 404 : 400).json({ success: false, error: resAtt.error });
         }
         return res.status(200).json({ success: true, registration: resAtt.registration });
+      }
+
+      if (action === 'mark_test') {
+        const resTest = await markWebinarTestFlag({
+          webinarId: body.webinar_id || DEFAULT_WEBINAR_ID,
+          registrationId: body.registration_id || null,
+          isTest: Boolean(body.is_test)
+        });
+        if (!resTest.ok) {
+          return res.status(resTest.notFound ? 404 : 400).json({ success: false, error: resTest.error });
+        }
+        return res.status(200).json({ success: true, registration: resTest.registration });
       }
 
       if (action === 'import_attendance') {

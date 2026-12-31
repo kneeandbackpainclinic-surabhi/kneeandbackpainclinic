@@ -32,12 +32,15 @@
     const campaign = document.getElementById('wf-campaign')?.value || '';
     const keyword = document.getElementById('wf-keyword')?.value || '';
     const device = document.getElementById('wf-device')?.value || '';
+    const excludeTestsEl = document.getElementById('wf-exclude-tests');
+    const excludeTests = excludeTestsEl ? excludeTestsEl.checked : true;
     if (dateFrom) p.set('date_from', dateFrom);
     if (dateTo) p.set('date_to', dateTo);
     if (source) p.set('source', source);
     if (campaign) p.set('campaign', campaign);
     if (keyword) p.set('keyword', keyword);
     if (device) p.set('device', device);
+    p.set('exclude_tests', excludeTests ? '1' : '0');
     return p;
   }
 
@@ -111,8 +114,9 @@
     set('wkpi-starts-rate', rates.cta_to_form_start_pct !== null ? `${rates.cta_to_form_start_pct}% of CTA clicks` : '—');
     set('wkpi-abandon', totals.form_abandonment || 0);
     set('wkpi-abandon-rate', rates.form_abandonment_pct !== null && rates.form_abandonment_pct !== undefined ? `${rates.form_abandonment_pct}% of starts` : '—');
+    set('wkpi-errors', totals.form_errors || 0);
     set('wkpi-regs', totals.registrations);
-    set('wkpi-waitlist', `Waitlist: ${totals.waitlist_count} (separate)`);
+    set('wkpi-waitlist', `Waitlist: ${totals.waitlist_count} · Tests excl.: ${totals.test_registrations_excluded || 0}`);
     set('wkpi-cvr', rates.visitor_to_reg_pct !== null ? `${rates.visitor_to_reg_pct}%` : '—');
     set('wkpi-secondary', `${totals.consultation_clicks || 0} / ${totals.call_clicks || 0}`);
     set('wkpi-video-stats', `Video: ${totals.video_plays || 0} play / ${totals.video_50 || 0} 50% / ${totals.video_completes || 0} done`);
@@ -209,7 +213,7 @@
     if (!tbody) return;
 
     if (list.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--admin-muted);">No matching webinar registrations.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:24px; color:var(--admin-muted);">No matching webinar registrations.</td></tr>';
       return;
     }
 
@@ -220,8 +224,9 @@
         : (waStatus === 'failed' ? `<span class="badge" style="background:#fee2e2;color:#991b1b;" title="${esc(r.confirmation_whatsapp?.error || '')}">Failed</span>` : `<span class="badge">${esc(waStatus)}</span>`);
       const regTime = r.registered_at ? new Date(r.registered_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
       const attended = r.attended === true;
+      const isTest = r.is_test === true;
 
-      return `<tr>
+      return `<tr style="${isTest ? 'opacity:0.65; background:#fefce8;' : ''}">
         <td><strong>${esc(r.registration_id)}</strong><div style="font-size:0.74rem;color:var(--admin-muted);">${esc(regTime)}</div></td>
         <td><strong>${esc(r.name)}</strong><div style="font-size:0.78rem;color:var(--admin-muted);">+91 ${esc(r.phone)}</div></td>
         <td><strong>${esc(r.source || 'direct')}</strong><div style="font-size:0.74rem;color:var(--admin-muted);">${esc(r.utm_campaign || '')}</div></td>
@@ -233,8 +238,33 @@
             ${attended ? '✓ Attended' : 'Mark Attended'}
           </button>
         </td>
+        <td>
+          <button type="button" class="btn-toggle-test" data-reg-id="${esc(r.registration_id)}" data-is-test="${isTest ? '1' : '0'}" style="padding:4px 10px; border-radius:6px; border:1px solid ${isTest ? '#f59e0b' : '#cbd5e1'}; background:${isTest ? '#fef3c7' : '#fff'}; color:${isTest ? '#92400e' : '#334155'}; font-weight:700; font-size:0.76rem; cursor:pointer;">
+            ${isTest ? 'Test' : 'Mark Test'}
+          </button>
+        </td>
       </tr>`;
     }).join('');
+
+    tbody.querySelectorAll('.btn-toggle-test').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const regId = btn.getAttribute('data-reg-id');
+        const nextTest = btn.getAttribute('data-is-test') !== '1';
+        const token = getAuthToken();
+        btn.disabled = true;
+        await fetch('/api/get-webinar-metrics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'X-Admin-Key': token },
+          body: JSON.stringify({
+            action: 'mark_test',
+            webinar_id: webinarData.event.webinar_id,
+            registration_id: regId,
+            is_test: nextTest
+          })
+        });
+        await fetchWebinarAnalytics(webinarData.event.webinar_id);
+      });
+    });
 
     tbody.querySelectorAll('.btn-toggle-attendance').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -294,6 +324,9 @@
       fetchWebinarAnalytics(document.getElementById('webinar-selector')?.value);
     });
     document.getElementById('btn-apply-wf-filters')?.addEventListener('click', () => {
+      fetchWebinarAnalytics(document.getElementById('webinar-selector')?.value);
+    });
+    document.getElementById('wf-exclude-tests')?.addEventListener('change', () => {
       fetchWebinarAnalytics(document.getElementById('webinar-selector')?.value);
     });
     document.getElementById('btn-reset-wf-filters')?.addEventListener('click', () => {
