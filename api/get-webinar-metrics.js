@@ -32,6 +32,22 @@ function isAuthorizedAdmin(req) {
   );
 }
 
+function getGoogleAdsConfig() {
+  const conversionId = (process.env.GOOGLE_ADS_CONVERSION_ID || '').trim();
+  const conversionLabel = (process.env.GOOGLE_ADS_WEBINAR_CONVERSION_LABEL || '').trim();
+  return {
+    conversion_id: conversionId || 'AW-18534158307',
+    conversion_id_from_env: Boolean(conversionId),
+    webinar_conversion_label: conversionLabel,
+    send_to: conversionLabel ? `${conversionId || 'AW-18534158307'}/${conversionLabel}` : '',
+    configured: Boolean(conversionId && conversionLabel),
+    missing: [
+      ...(!conversionId ? ['GOOGLE_ADS_CONVERSION_ID'] : []),
+      ...(!conversionLabel ? ['GOOGLE_ADS_WEBINAR_CONVERSION_LABEL'] : [])
+    ]
+  };
+}
+
 function toPublicEventPayload(event) {
   return {
     webinar_id: event.webinar_id,
@@ -49,6 +65,7 @@ function toPublicEventPayload(event) {
     effective_status: event.effective_status,
     is_expired: event.is_expired,
     has_join_url: Boolean(String(event.join_url || '').trim()),
+    video_url: String(event.video_url || '').trim(),
     next_session: event.next_session || null
   };
 }
@@ -76,9 +93,15 @@ export default async function handler(req, res) {
 
       if (isPublicRequest || (!isAuthorizedAdmin(req) && req.query?.admin !== '1')) {
         const event = await getActiveWebinarEvent(requestedId);
+        const ads = getGoogleAdsConfig();
         return res.status(200).json({
           success: true,
-          event: toPublicEventPayload(event)
+          event: toPublicEventPayload(event),
+          tracking: {
+            google_ads_conversion_id: ads.conversion_id,
+            google_ads_webinar_send_to: ads.send_to,
+            configured: ads.configured
+          }
         });
       }
 
@@ -86,8 +109,17 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: 'Unauthorized access. Valid clinic administrator credentials required.' });
       }
 
+      const filters = {
+        dateFrom: (req.query?.date_from || '').trim(),
+        dateTo: (req.query?.date_to || '').trim(),
+        source: (req.query?.source || '').trim(),
+        campaign: (req.query?.campaign || '').trim(),
+        keyword: (req.query?.keyword || '').trim(),
+        device: (req.query?.device || '').trim()
+      };
+
       const [analytics, events] = await Promise.all([
-        computeWebinarAnalytics(requestedId),
+        computeWebinarAnalytics(requestedId, filters),
         listWebinarEvents()
       ]);
 
@@ -95,6 +127,7 @@ export default async function handler(req, res) {
         success: true,
         webinarId: analytics.event.webinar_id,
         events,
+        trackingConfig: getGoogleAdsConfig(),
         ...analytics
       });
     }
@@ -110,10 +143,19 @@ export default async function handler(req, res) {
       if (action === 'track') {
         const allowedStages = new Set([
           'landing_visit',
+          'landing_page_view',
+          'webinar_video_play',
+          'webinar_video_50',
+          'webinar_video_complete',
           'cta_click',
+          'register_cta_click',
           'form_start',
-          'client_registration_tracked',
-          'registration_error'
+          'registration_form_start',
+          'registration_error',
+          'registration_form_error',
+          'consultation_click',
+          'call_click',
+          'client_registration_tracked'
         ]);
         if (!allowedStages.has(body.stage)) {
           return res.status(400).json({ success: false, error: 'Unsupported tracking stage' });
@@ -127,6 +169,15 @@ export default async function handler(req, res) {
           visitorId: body.visitor_id || null,
           sessionId: body.session_id || null,
           registrationId: body.registration_id || null,
+          utmSource: body.utm_source || null,
+          utmMedium: body.utm_medium || null,
+          utmCampaign: body.utm_campaign || null,
+          utmContent: body.utm_content || null,
+          utmTerm: body.utm_term || null,
+          gclid: body.gclid || null,
+          gbraid: body.gbraid || null,
+          wbraid: body.wbraid || null,
+          deviceType: body.device_type || null,
           meta: body.meta || null
         });
         return res.status(200).json({ success: true, ...result });

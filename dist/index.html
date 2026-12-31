@@ -188,9 +188,7 @@
         <span><strong>Free Live Webinar:</strong> <span id="bar-event-datetime">Sunday, 17 January 2027 · 11:00 AM IST</span></span>
       </div>
       <div class="announcement-item announcement-contact">
-        <span>Live only · No recording will be shared</span>
-        <span class="announcement-sep" aria-hidden="true">|</span>
-        <a href="/consultation" style="color: inherit; text-decoration: underline;">Book Consultation</a>
+        <span>Free Live Webinar · Online Session · No Recording</span>
       </div>
     </div>
   </aside>
@@ -219,7 +217,7 @@
 
       <div class="header-actions">
         <a href="#webinar-register-form" class="btn btn-primary btn-sm webinar-cta-link" data-cta-location="header_nav">
-          Register for the Free Live Webinar
+          Reserve My Free Seat
         </a>
       </div>
     </div>
@@ -235,13 +233,19 @@
 
         <!-- Left: Confirmed Event Hero Copy -->
         <div class="hero-content">
-          <p class="webinar-eyebrow" id="hero-eyebrow">
-            Free live online webinar with Dr. Surabhi Vaidya
-          </p>
+          <div class="webinar-format-badges" aria-label="Webinar Format Highlights">
+            <span class="webinar-format-badge badge-free">Free Live Webinar</span>
+            <span class="webinar-format-badge badge-online">Online Session</span>
+            <span class="webinar-format-badge badge-norec">No Recording</span>
+          </div>
 
           <h1 id="hero-title" class="hero-title">
-            When knee or back pain makes everyday movement harder, what should you do next?
+            Knee or Back Pain Keeps Coming Back?
           </h1>
+
+          <p class="hero-subheadline">
+            Understand what could be causing your discomfort, when to seek medical attention and explore non-invasive Ayurvedic treatment options.
+          </p>
 
           <!-- Mobile-priority Date/Time + CTA block kept together near the top -->
           <div class="webinar-hero-schedule-block">
@@ -252,30 +256,26 @@
 
             <div class="webinar-hero-cta-wrap">
               <a href="#webinar-register-form" class="btn btn-primary btn-lg webinar-cta-link" id="hero-primary-cta" data-cta-location="hero_primary">
-                Register for the Free Live Webinar
+                Reserve My Free Seat
               </a>
             </div>
 
             <p class="webinar-hero-microcopy" id="hero-format-note">
-              We’ll send the joining details to your WhatsApp number. Please plan to attend live. No recording will be shared.
+              100% Free • No Payment Required • Joining Details on WhatsApp
             </p>
           </div>
 
-          <p class="hero-subheadline">
-            Climbing stairs, getting up from a chair, or bending to put on shoes can become uncomfortable. Which changes are worth keeping track of? When is it time to see a doctor?
-          </p>
-
-          <p class="hero-subheadline" style="margin-bottom: 12px;">
-            Join Dr. Surabhi Vaidya, an Ayurvedic physician with 30+ years in practice. Learn what to observe at home, when to seek medical advice, and what to ask about non-invasive approaches used in Ayurvedic care, including guided movement, changes to daily routines, and hands-on therapies.
-          </p>
+          <div class="webinar-trust-strip" aria-label="Doctor Credentials">
+            <strong>Dr. Surabhi Vaidya</strong> · 30+ years of clinical experience · Thousands of patients helped (15,000+ patients seen) · BAMS, MBA (Clinical Research)
+          </div>
         </div>
 
         <!-- Right: Simple 2-Field Webinar Registration Card -->
         <div class="hero-form-wrapper" id="register">
           <div class="hero-booking-card webinar-form-card" id="webinar-form-card">
             <div class="booking-card-header">
-              <div class="booking-tag" id="form-status-tag">Free Live Online Session</div>
-              <h2 class="booking-card-title" id="form-card-title">Register for the Free Live Webinar</h2>
+              <div class="booking-tag" id="form-status-tag">Free Live Webinar · Online Session</div>
+              <h2 class="booking-card-title" id="form-card-title">Reserve My Free Seat</h2>
               <p class="booking-card-sub" id="form-card-datetime">
                 Sunday, 17 January 2027 · 11:00 AM IST (Asia/Kolkata)
               </p>
@@ -337,8 +337,11 @@
                 data-cta-location="form_submit"
                 style="margin-top: 14px;"
               >
-                Register for the Free Live Webinar
+                Reserve My Free Seat
               </button>
+              <p class="webinar-form-reassurance">
+                100% Free • No Payment Required • Joining Details on WhatsApp
+              </p>
             </form>
 
             <!-- Waitlist Form (shown automatically when session closes without next confirmed date) -->
@@ -376,8 +379,8 @@
               </button>
             </form>
 
-            <p class="booking-card-subtext" style="margin-top: 12px;">
-              Live only · No replay or recording · General patient education
+            <p class="booking-card-subtext" style="margin-top: 10px;">
+              Live only · No recording · General patient education
             </p>
           </div>
         </div>
@@ -386,44 +389,112 @@
     </section>
 
     <!-- ======================================================================
-         SECTION 2: LEARNING OUTCOMES (IMMEDIATELY BELOW HERO)
+         SECTION 1B: EVERGREEN WEBINAR INVITATION VIDEO (Hidden until configured)
+         ====================================================================== -->
+    <section class="section-padding webinar-video-section" id="webinar-video-section" aria-labelledby="webinar-video-title" style="display: none;">
+      <div class="container">
+        <div class="section-header text-center">
+          <span class="section-tag">Watch the Invitation</span>
+          <h2 id="webinar-video-title" class="section-title">A Short Message from Dr. Surabhi Vaidya</h2>
+          <p class="section-lead">Learn what to expect in this free live online session on recurring knee and back pain.</p>
+        </div>
+
+        <div class="webinar-video-wrapper">
+          <div class="responsive-video-frame" id="webinar-video-container">
+            <!-- Dynamically populated by webinar.js with lazy loading & no autoplay -->
+          </div>
+          <div class="webinar-video-meta">
+            <span class="webinar-video-detail"><strong>Next Live Session:</strong> <span id="video-event-datetime">Sunday, 17 January 2027 · 11:00 AM IST</span></span>
+            <span class="webinar-video-detail">Free Live Webinar · Online Session · No Recording</span>
+          </div>
+          <div class="text-center" style="margin-top: 20px;">
+            <a href="#webinar-register-form" class="btn btn-primary btn-lg webinar-cta-link" data-cta-location="video_section">
+              Reserve My Free Seat
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 2: RELATABLE CHALLENGES & WHAT YOU WILL LEARN
          ====================================================================== -->
     <section class="section-padding bg-sand" id="what-you-learn" aria-labelledby="outcomes-title">
       <div class="container">
         <div class="section-header text-center">
-          <span class="section-tag">Webinar Agenda</span>
-          <h2 id="outcomes-title" class="section-title">What you’ll learn</h2>
+          <span class="section-tag">Is This Session For You?</span>
+          <h2 id="challenges-title" class="section-title">Everyday Challenges You May Be Facing</h2>
         </div>
 
-        <div class="webinar-outcomes-grid">
+        <div class="webinar-challenges-grid">
+          <div class="webinar-challenge-item">
+            <span class="challenge-icon" aria-hidden="true">🪜</span>
+            <p><strong>Difficulty climbing stairs</strong> or getting up from a chair comfortably.</p>
+          </div>
+          <div class="webinar-challenge-item">
+            <span class="challenge-icon" aria-hidden="true">🔄</span>
+            <p><strong>Recurring pain</strong> that returns despite temporary relief from creams or painkillers.</p>
+          </div>
+          <div class="webinar-challenge-item">
+            <span class="challenge-icon" aria-hidden="true">🌅</span>
+            <p><strong>Morning stiffness</strong> and restricted movement affecting daily routines.</p>
+          </div>
+          <div class="webinar-challenge-item">
+            <span class="challenge-icon" aria-hidden="true">💭</span>
+            <p><strong>Concerns about long-term medication</strong> and questions before considering surgery.</p>
+          </div>
+        </div>
+
+        <div class="section-header text-center" style="margin-top: 44px;">
+          <span class="section-tag">Webinar Agenda</span>
+          <h2 id="outcomes-title" class="section-title">What You Will Learn</h2>
+        </div>
+
+        <div class="webinar-outcomes-grid webinar-learn-grid">
+          <article class="concern-card webinar-outcome-card">
+            <div class="concern-icon" aria-hidden="true">🔎</div>
+            <h3 class="concern-heading">Common causes of recurring knee and back pain</h3>
+            <p class="concern-desc">Understand typical mechanical, lifestyle, and age-related factors that may contribute to ongoing discomfort.</p>
+          </article>
+
           <article class="concern-card webinar-outcome-card">
             <div class="concern-icon" aria-hidden="true">📝</div>
-            <h3 class="concern-heading">What to observe at home</h3>
-            <p class="concern-desc">
-              Learn the basics of self-assessment. Notice when discomfort starts, which movements bring it on, and which everyday tasks have become harder. Learn how to describe those changes clearly at an appointment.
-            </p>
+            <h3 class="concern-heading">Basic self-assessment</h3>
+            <p class="concern-desc">Notice which movements trigger symptoms, track stiffness patterns, and prepare clearer notes for your doctor.</p>
           </article>
 
           <article class="concern-card webinar-outcome-card">
             <div class="concern-icon" aria-hidden="true">🩺</div>
-            <h3 class="concern-heading">When to approach a doctor</h3>
-            <p class="concern-desc">
-              Understand when recurring symptoms warrant a routine appointment and which warning signs need prompt medical attention. The webinar provides general education. Personal diagnosis and treatment decisions require an individual assessment.
-            </p>
+            <h3 class="concern-heading">When to consult a doctor</h3>
+            <p class="concern-desc">Recognise when recurring discomfort warrants a routine evaluation and which warning signs need prompt medical care.</p>
           </article>
 
           <article class="concern-card webinar-outcome-card">
-            <div class="concern-icon" aria-hidden="true">💬</div>
-            <h3 class="concern-heading">What to ask early about care and costs</h3>
-            <p class="concern-desc">
-              Learn how to discuss non-invasive options, their suitability, likely benefits and limitations, follow-up visits, and ongoing costs. If surgery has been suggested, learn what to ask about the reasons for it, alternatives, timing, recovery, and expense.
-            </p>
+            <div class="concern-icon" aria-hidden="true">🪑</div>
+            <h3 class="concern-heading">Everyday habits that may aggravate discomfort</h3>
+            <p class="concern-desc">Review posture, sitting duration, footwear, and daily routines that can quietly increase joint strain.</p>
+          </article>
+
+          <article class="concern-card webinar-outcome-card">
+            <div class="concern-icon" aria-hidden="true">🌿</div>
+            <h3 class="concern-heading">Non-invasive Ayurvedic treatment options</h3>
+            <p class="concern-desc">Explore conservative Ayurvedic approaches including guided movement, routine adjustments, and traditional therapies.</p>
+          </article>
+
+          <article class="concern-card webinar-outcome-card">
+            <div class="concern-icon" aria-hidden="true">⏳</div>
+            <h3 class="concern-heading">Importance of timely intervention</h3>
+            <p class="concern-desc">Learn why early evaluation helps you discuss suitable care options, limitations, and realistic next steps sooner.</p>
           </article>
         </div>
 
-        <div class="text-center" style="margin-top: 28px;">
-          <a href="#webinar-register-form" class="btn btn-primary webinar-cta-link" data-cta-location="outcomes_section">
-            Register for the Free Live Webinar
+        <p class="webinar-disclaimer-note text-center">
+          Note: This live session provides general patient education only and does not offer guaranteed outcomes, personal diagnosis, or prescriptions.
+        </p>
+
+        <div class="text-center" style="margin-top: 24px;">
+          <a href="#webinar-register-form" class="btn btn-primary btn-lg webinar-cta-link" data-cta-location="outcomes_section">
+            Reserve My Free Seat
           </a>
         </div>
       </div>
@@ -455,7 +526,7 @@
             <h2 id="speaker-title" class="section-title">Meet Dr. Surabhi Vaidya</h2>
 
             <p class="bio-text" style="font-size: 1.05rem; line-height: 1.75;">
-              Dr. Surabhi Vaidya practises Ayurveda in Thane. She earned her BAMS from Government Ayurvedic College, Nagpur, in 1992 and holds an MBA in Clinical Research. Her clinic reports that she has seen more than 15,000 patients over the course of her practice.
+              Dr. Surabhi Vaidya is an Ayurvedic physician with <strong>30+ years of clinical experience</strong> practising in Thane. She earned her BAMS from Government Ayurvedic College, Nagpur, in 1992 and holds an MBA in Clinical Research. Over her practice, her clinic reports that she has helped <strong>thousands of patients (15,000+ patients seen)</strong> navigate recurring joint and back discomfort.
             </p>
 
             <div class="webinar-session-summary-box">
@@ -474,11 +545,8 @@
             </div>
 
             <div class="bio-cta-wrap" style="margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px;">
-              <a href="#webinar-register-form" class="btn btn-primary webinar-cta-link" data-cta-location="speaker_section">
-                Register for the Free Live Webinar
-              </a>
-              <a href="/consultation" class="btn btn-secondary">
-                Need an Individual Consultation?
+              <a href="#webinar-register-form" class="btn btn-primary btn-lg webinar-cta-link" data-cta-location="speaker_section">
+                Reserve My Free Seat
               </a>
             </div>
           </div>
@@ -559,10 +627,27 @@
           </p>
           <div class="final-cta-actions">
             <a href="#webinar-register-form" class="btn btn-primary btn-lg webinar-cta-link" data-cta-location="final_cta">
-              Register for the Free Live Webinar
+              Reserve My Free Seat
             </a>
           </div>
+          <p class="webinar-form-reassurance" style="margin-top: 12px;">
+            100% Free • No Payment Required • Joining Details on WhatsApp
+          </p>
         </div>
+
+        <!-- Secondary Consultation Option (below main webinar content) -->
+        <aside class="secondary-consult-box" aria-labelledby="secondary-consult-title">
+          <h3 id="secondary-consult-title" class="secondary-consult-title">Prefer a Personal Consultation?</h3>
+          <p class="secondary-consult-desc">If you would like a one-on-one clinical assessment instead of waiting for the live webinar:</p>
+          <div class="secondary-consult-links">
+            <a href="/consultation" class="secondary-consult-link" data-track-event="consultation_click" data-cta-location="below_webinar_secondary">
+              Book a Consultation →
+            </a>
+            <a href="tel:+919867510223" class="secondary-consult-link" data-track-event="call_click" data-cta-location="below_webinar_secondary">
+              Call the Clinic → +91 98675 10223
+            </a>
+          </div>
+        </aside>
 
       </div>
     </section>
@@ -629,7 +714,7 @@
         <span class="sticky-bar-clinic" id="sticky-event-datetime">Sunday, 17 January 2027 · 11:00 AM IST · Live Only</span>
       </div>
       <a href="#webinar-register-form" class="btn btn-primary webinar-cta-link" data-cta-location="sticky_bar">
-        Register for the Free Live Webinar
+        Reserve My Free Seat
       </a>
     </div>
   </aside>

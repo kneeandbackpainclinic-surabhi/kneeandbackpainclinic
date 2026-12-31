@@ -61,8 +61,11 @@ export default async function handler(req, res) {
           utm_content: body.utm_content || body.utmContent || '',
           utm_term: body.utm_term || body.utmTerm || '',
           gclid: body.gclid || '',
+          gbraid: body.gbraid || '',
+          wbraid: body.wbraid || '',
           fbclid: body.fbclid || '',
-          referrer: body.referrer || ''
+          referrer: body.referrer || '',
+          device_type: body.device_type || ''
         },
         sessionId: body.session_id || body.sessionId || null,
         visitorId: body.visitor_id || body.visitorId || null
@@ -96,8 +99,11 @@ export default async function handler(req, res) {
           utm_content: body.utm_content || body.utmContent || '',
           utm_term: body.utm_term || body.utmTerm || '',
           gclid: body.gclid || '',
+          gbraid: body.gbraid || '',
+          wbraid: body.wbraid || '',
           fbclid: body.fbclid || '',
-          referrer: body.referrer || ''
+          referrer: body.referrer || '',
+          device_type: body.device_type || ''
         },
         sessionId: body.session_id || body.sessionId || null,
         visitorId: body.visitor_id || body.visitorId || null

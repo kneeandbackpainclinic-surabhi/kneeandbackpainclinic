@@ -13,6 +13,19 @@
   };
 
   var formStarted = false;
+  var videoEventsFired = { play: false, half: false, complete: false };
+
+  function detectDeviceType() {
+    try {
+      var w = window.innerWidth || screen.width || 1024;
+      var ua = (navigator.userAgent || '').toLowerCase();
+      if (/ipad|tablet/.test(ua) || (w >= 641 && w <= 1024 && 'ontouchstart' in window)) return 'tablet';
+      if (/mobi|android|iphone|ipod/.test(ua) || w <= 640) return 'mobile';
+      return 'desktop';
+    } catch (e) {
+      return 'unknown';
+    }
+  }
 
   function getOrCreateId(storage, key, prefix) {
     try {
@@ -36,7 +49,7 @@
   }
 
   function captureAttribution() {
-    var keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'];
+    var keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'fbclid'];
     var out = {};
     try {
       var params = new URLSearchParams(window.location.search);
@@ -55,16 +68,19 @@
       if (document.referrer && !window.sessionStorage.getItem('lead_referrer')) {
         window.sessionStorage.setItem('lead_referrer', document.referrer);
       }
+      out.device_type = detectDeviceType();
     } catch (e) {}
     return out;
   }
 
   function deriveClientSource(attr) {
     var gclid = (attr.gclid || '').trim();
+    var gbraid = (attr.gbraid || '').trim();
+    var wbraid = (attr.wbraid || '').trim();
     var utmSrc = (attr.utm_source || '').trim().toLowerCase();
     var utmMed = (attr.utm_medium || '').trim().toLowerCase();
     var ref = (attr.referrer || '').trim().toLowerCase();
-    if (gclid || utmSrc === 'google' || utmSrc === 'google_ads' || utmSrc === 'adwords') return 'google_ads';
+    if (gclid || gbraid || wbraid || utmSrc === 'google' || utmSrc === 'google_ads' || utmSrc === 'adwords') return 'google_ads';
     if (utmSrc.indexOf('whatsapp') !== -1 || utmMed.indexOf('whatsapp') !== -1 || utmSrc === 'wa') return 'whatsapp';
     if (utmSrc.indexOf('youtube') !== -1 || ref.indexOf('youtube.com') !== -1 || ref.indexOf('youtu.be') !== -1) return 'youtube';
     if (utmSrc.indexOf('facebook') !== -1 || utmSrc.indexOf('instagram') !== -1 || utmSrc === 'meta' || utmSrc === 'fb' || utmSrc === 'ig' || attr.fbclid) return 'meta';
@@ -85,7 +101,16 @@
         stage: stage,
         source: source,
         visitor_id: getVisitorId(),
-        session_id: getSessionId()
+        session_id: getSessionId(),
+        utm_source: attr.utm_source || '',
+        utm_medium: attr.utm_medium || '',
+        utm_campaign: attr.utm_campaign || '',
+        utm_content: attr.utm_content || '',
+        utm_term: attr.utm_term || '',
+        gclid: attr.gclid || '',
+        gbraid: attr.gbraid || '',
+        wbraid: attr.wbraid || '',
+        device_type: attr.device_type || detectDeviceType()
       }, extra || {});
 
       if (payload.meta) {
@@ -101,11 +126,13 @@
         body: JSON.stringify(payload)
       }).catch(function () {});
 
+      // Push diagnostic event to dataLayer (kept separate from primary Google Ads conversions)
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({
-        event: 'webinar_' + stage,
+        event: stage,
         webinar_id: activeWebinar.webinar_id,
         acquisition_source: source,
+        device_type: payload.device_type,
         button_location: payload.button_location || undefined
       });
     } catch (e) {}
@@ -132,15 +159,17 @@
     var elSpeakerDt = document.getElementById('speaker-event-datetime');
     var elStickyDt = document.getElementById('sticky-event-datetime');
     var elFinalDt = document.getElementById('final-cta-datetime');
-    var elTitle = document.getElementById('hero-title');
+    var elVideoDt = document.getElementById('video-event-datetime');
 
     if (elBar) elBar.textContent = dtStr;
     if (elHeroDt) elHeroDt.textContent = dtStr;
     if (elCardDt) elCardDt.textContent = dtStr + ' (' + (ev.timezone || 'Asia/Kolkata') + ')';
     if (elSpeakerDt) elSpeakerDt.textContent = dtStr + ' (' + (ev.timezone || 'Asia/Kolkata') + ')';
     if (elStickyDt) elStickyDt.textContent = dtStr + ' · Live Only';
+    if (elVideoDt) elVideoDt.textContent = dtStr;
     if (elFinalDt) elFinalDt.textContent = dtStr + ' · Joining details sent to your WhatsApp number · Live only, no recording will be shared.';
-    if (elTitle && ev.title) elTitle.textContent = ev.title;
+
+    renderWebinarVideo(ev.video_url || '');
 
     var regForm = document.getElementById('webinar-register-form');
     var waitForm = document.getElementById('webinar-waitlist-form');
@@ -163,16 +192,204 @@
       if (elCardDt) elCardDt.textContent = nextDt + ' (Asia/Kolkata)';
       if (elSpeakerDt) elSpeakerDt.textContent = nextDt + ' (Asia/Kolkata)';
       if (elStickyDt) elStickyDt.textContent = nextDt + ' · Live Only';
+      if (elVideoDt) elVideoDt.textContent = nextDt;
       if (elFinalDt) elFinalDt.textContent = nextDt + ' · Joining details sent to your WhatsApp number · Live only, no recording will be shared.';
       if (ev.next_session.webinar_id) activeWebinar.webinar_id = ev.next_session.webinar_id;
     }
+  }
+
+  function extractYouTubeId(url) {
+    if (!url) return '';
+    var m = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : '';
+  }
+
+  function renderWebinarVideo(rawUrl) {
+    var section = document.getElementById('webinar-video-section');
+    var container = document.getElementById('webinar-video-container');
+    if (!section || !container) return;
+
+    var url = String(rawUrl || '').trim();
+    if (!url) {
+      section.style.display = 'none';
+      container.innerHTML = '';
+      return;
+    }
+
+    section.style.display = 'block';
+    if (container.getAttribute('data-loaded-url') === url) return;
+    container.setAttribute('data-loaded-url', url);
+
+    var ytId = extractYouTubeId(url);
+    if (ytId) {
+      // Evergreen lazy-loaded YouTube embed (no autoplay until user clicks)
+      var posterBtn = document.createElement('button');
+      posterBtn.type = 'button';
+      posterBtn.className = 'video-lazy-poster';
+      posterBtn.setAttribute('aria-label', 'Play Dr. Surabhi Vaidya webinar invitation video');
+      posterBtn.innerHTML =
+        '<img src="https://img.youtube.com/vi/' + ytId + '/hqdefault.jpg" alt="Webinar invitation video thumbnail" loading="lazy">' +
+        '<span class="video-play-btn" aria-hidden="true"></span>';
+
+      posterBtn.addEventListener('click', function () {
+        if (!videoEventsFired.play) {
+          videoEventsFired.play = true;
+          trackFunnelStage('webinar_video_play');
+        }
+        var iframe = document.createElement('iframe');
+        iframe.id = 'webinar-yt-iframe';
+        iframe.src = 'https://www.youtube.com/embed/' + ytId + '?autoplay=1&rel=0&enablejsapi=1';
+        iframe.title = 'Dr. Surabhi Vaidya Webinar Invitation Video';
+        iframe.loading = 'lazy';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.allowFullscreen = true;
+        container.innerHTML = '';
+        container.appendChild(iframe);
+        attachYouTubeProgressTracker(iframe);
+      });
+
+      container.innerHTML = '';
+      container.appendChild(posterBtn);
+      return;
+    }
+
+    // Direct HTML5 Video (MP4 / WebM) with lazy preload="none" & no autoplay
+    if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
+      var video = document.createElement('video');
+      video.controls = true;
+      video.preload = 'none';
+      video.playsInline = true;
+      video.src = url;
+      video.addEventListener('play', function () {
+        if (!videoEventsFired.play) {
+          videoEventsFired.play = true;
+          trackFunnelStage('webinar_video_play');
+        }
+      });
+      video.addEventListener('timeupdate', function () {
+        if (!videoEventsFired.half && video.duration > 0 && video.currentTime / video.duration >= 0.5) {
+          videoEventsFired.half = true;
+          trackFunnelStage('webinar_video_50');
+        }
+      });
+      video.addEventListener('ended', function () {
+        if (!videoEventsFired.complete) {
+          videoEventsFired.complete = true;
+          trackFunnelStage('webinar_video_complete');
+        }
+      });
+      container.innerHTML = '';
+      container.appendChild(video);
+      return;
+    }
+
+    // Generic iframe embed (e.g. Vimeo) with lazy loading and no autoplay
+    var safeFrame = document.createElement('iframe');
+    safeFrame.src = url;
+    safeFrame.loading = 'lazy';
+    safeFrame.title = 'Dr. Surabhi Vaidya Webinar Invitation Video';
+    safeFrame.allow = 'fullscreen; picture-in-picture';
+    safeFrame.allowFullscreen = true;
+    container.innerHTML = '';
+    container.appendChild(safeFrame);
+  }
+
+  function attachYouTubeProgressTracker(iframe) {
+    try {
+      var pollTimer = null;
+      var setupPlayer = function () {
+        if (!window.YT || !window.YT.Player) return;
+        new window.YT.Player(iframe, {
+          events: {
+            onStateChange: function (ev) {
+              if (ev.data === window.YT.PlayerState.PLAYING) {
+                if (!videoEventsFired.play) {
+                  videoEventsFired.play = true;
+                  trackFunnelStage('webinar_video_play');
+                }
+                if (!pollTimer) {
+                  pollTimer = setInterval(function () {
+                    try {
+                      var dur = ev.target.getDuration();
+                      var cur = ev.target.getCurrentTime();
+                      if (!videoEventsFired.half && dur > 0 && cur / dur >= 0.5) {
+                        videoEventsFired.half = true;
+                        trackFunnelStage('webinar_video_50');
+                      }
+                    } catch (e) {}
+                  }, 1500);
+                }
+              } else if (ev.data === window.YT.PlayerState.ENDED) {
+                if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+                if (!videoEventsFired.complete) {
+                  videoEventsFired.complete = true;
+                  trackFunnelStage('webinar_video_complete');
+                }
+              }
+            }
+          }
+        });
+      };
+
+      if (window.YT && window.YT.Player) {
+        setupPlayer();
+      } else {
+        var prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function () {
+          if (typeof prevReady === 'function') prevReady();
+          setupPlayer();
+        };
+        if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+          var s = document.createElement('script');
+          s.src = 'https://www.youtube.com/iframe_api';
+          s.async = true;
+          document.head.appendChild(s);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function setupSecondaryClickTracking() {
+    document.querySelectorAll('[data-track-event="consultation_click"], a[href="/consultation"]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        trackFunnelStage('consultation_click', {
+          button_location: el.getAttribute('data-cta-location') || 'site_link'
+        });
+      });
+    });
+
+    document.querySelectorAll('[data-track-event="call_click"], a[href^="tel:"]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        trackFunnelStage('call_click', {
+          button_location: el.getAttribute('data-cta-location') || 'site_link'
+        });
+      });
+    });
+  }
+
+  function setupStickyBarVisibility() {
+    var stickyBar = document.getElementById('sticky-booking-bar');
+    var formTarget = document.getElementById('webinar-form-card') || document.getElementById('webinar-register-form');
+    if (!stickyBar || !formTarget || !('IntersectionObserver' in window)) return;
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          stickyBar.classList.add('is-hidden');
+        } else {
+          stickyBar.classList.remove('is-hidden');
+        }
+      });
+    }, { threshold: 0.15 });
+
+    observer.observe(formTarget);
   }
 
   function setupCtaClicks() {
     document.querySelectorAll('.webinar-cta-link').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         var loc = btn.getAttribute('data-cta-location') || 'unknown';
-        trackFunnelStage('cta_click', { button_location: loc });
+        trackFunnelStage('register_cta_click', { button_location: loc });
 
         var targetSelector = activeWebinar.effective_status === 'waitlist' ? '#webinar-waitlist-form' : '#webinar-register-form';
         var formEl = document.querySelector(targetSelector);
@@ -225,7 +442,7 @@
     function markFormStarted() {
       if (formStarted) return;
       formStarted = true;
-      trackFunnelStage('form_start');
+      trackFunnelStage('registration_form_start');
     }
 
     [nameInput, phoneInput].forEach(function (el) {
@@ -282,8 +499,11 @@
             utm_content: attr.utm_content || '',
             utm_term: attr.utm_term || '',
             gclid: attr.gclid || '',
+            gbraid: attr.gbraid || '',
+            wbraid: attr.wbraid || '',
             fbclid: attr.fbclid || '',
-            referrer: attr.referrer || ''
+            referrer: attr.referrer || '',
+            device_type: attr.device_type || detectDeviceType()
           })
         });
 
@@ -305,7 +525,7 @@
         if (data.alreadyRegistered) {
           confParams.set('repeat', '1');
         }
-        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid'].forEach(function (k) {
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid'].forEach(function (k) {
           if (attr[k]) confParams.set(k, attr[k]);
         });
 
@@ -325,11 +545,11 @@
           errorBanner.textContent = err.message || 'Unable to save registration right now. Please try again.';
           errorBanner.style.display = 'block';
         }
-        trackFunnelStage('registration_error', { meta: { reason: (err.message || 'error').slice(0, 100) } });
+        trackFunnelStage('registration_form_error', { meta: { reason: (err.message || 'error').slice(0, 100) } });
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Register for the Free Live Webinar';
+          submitBtn.textContent = 'Reserve My Free Seat';
         }
       }
     });
@@ -388,7 +608,12 @@
             utm_source: attr.utm_source || '',
             utm_medium: attr.utm_medium || '',
             utm_campaign: attr.utm_campaign || '',
-            gclid: attr.gclid || ''
+            utm_content: attr.utm_content || '',
+            utm_term: attr.utm_term || '',
+            gclid: attr.gclid || '',
+            gbraid: attr.gbraid || '',
+            wbraid: attr.wbraid || '',
+            device_type: attr.device_type || detectDeviceType()
           })
         });
         var data = await resp.json().catch(function () { return {}; });
@@ -420,6 +645,8 @@
   document.addEventListener('DOMContentLoaded', async function () {
     captureAttribution();
     setupCtaClicks();
+    setupSecondaryClickTracking();
+    setupStickyBarVisibility();
     setupFaqAccordion();
     setupRegistrationForm();
     setupWaitlistForm();
@@ -431,10 +658,13 @@
         if (data && data.event) {
           applyEventToDom(data.event);
         }
+        if (data && data.tracking) {
+          window.sessionStorage.setItem('gads_tracking_cfg', JSON.stringify(data.tracking));
+        }
       }
     } catch (e) {}
 
     // Track unique landing-page visitor after resolving active webinar ID
-    trackFunnelStage('landing_visit');
+    trackFunnelStage('landing_page_view');
   });
 })();

@@ -123,12 +123,30 @@
           </div>
         </div>
 
+        <!-- Funnel Filters: Date Range, Source, Campaign, Keyword, Device -->
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#fff; border:1px solid var(--admin-border); border-radius:10px; padding:10px 12px; margin-bottom:14px;">
+          <input type="date" id="wf-date-from" class="filter-select" title="From Date" style="min-width:130px;">
+          <input type="date" id="wf-date-to" class="filter-select" title="To Date" style="min-width:130px;">
+          <select id="wf-source" class="filter-select"><option value="">All Sources</option></select>
+          <select id="wf-campaign" class="filter-select"><option value="">All Campaigns</option></select>
+          <select id="wf-keyword" class="filter-select"><option value="">All Keywords</option></select>
+          <select id="wf-device" class="filter-select"><option value="">All Devices</option></select>
+          <button type="button" class="btn-admin-nav" id="btn-apply-wf-filters">Apply Filters</button>
+          <button type="button" class="btn-admin-nav" id="btn-reset-wf-filters">Reset</button>
+        </div>
+
+        <!-- Google Ads Config Warning Banner (shown if env vars missing) -->
+        <div id="webinar-gads-banner" style="display:none; background:#fef3c7; border:1px solid #f59e0b; color:#92400e; border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:0.84rem;"></div>
+
         <!-- 7-Stage Funnel KPI Cards -->
         <div class="metrics-grid" id="webinar-kpi-grid">
           <div class="metric-card"><span class="metric-label">1. Unique Visitors</span><span class="metric-value" id="wkpi-visitors">0</span><span class="metric-sub">Deduplicated landing visitors</span></div>
           <div class="metric-card"><span class="metric-label">2. Register CTA Clicks</span><span class="metric-value" id="wkpi-cta">0</span><span class="metric-sub" id="wkpi-cta-rate">—</span></div>
           <div class="metric-card"><span class="metric-label">3. Form Starts</span><span class="metric-value" id="wkpi-starts">0</span><span class="metric-sub" id="wkpi-starts-rate">—</span></div>
+          <div class="metric-card"><span class="metric-label">Form Abandonment</span><span class="metric-value" id="wkpi-abandon" style="color:#dc2626;">0</span><span class="metric-sub" id="wkpi-abandon-rate">—</span></div>
           <div class="metric-card"><span class="metric-label">4. DB Registrations</span><span class="metric-value" id="wkpi-regs" style="color:#16a34a;">0</span><span class="metric-sub" id="wkpi-waitlist">Waitlist: 0 (separate)</span></div>
+          <div class="metric-card"><span class="metric-label">Reg. Conversion Rate</span><span class="metric-value" id="wkpi-cvr" style="color:#15803d;">—</span><span class="metric-sub">Registrations / Visitors</span></div>
+          <div class="metric-card"><span class="metric-label">Consult / Call Clicks</span><span class="metric-value" id="wkpi-secondary" style="font-size:1.25rem;">0 / 0</span><span class="metric-sub" id="wkpi-video-stats">Video: 0 / 0 / 0</span></div>
           <div class="metric-card"><span class="metric-label">5. WhatsApp Delivered</span><span class="metric-value" id="wkpi-wa">0</span><span class="metric-sub" id="wkpi-wa-fail">0 failed</span></div>
           <div class="metric-card"><span class="metric-label">6. Join-Link Clicks</span><span class="metric-value" id="wkpi-joins">0</span><span class="metric-sub" id="wkpi-join-rate">—</span></div>
           <div class="metric-card"><span class="metric-label">7. Confirmed Attendance</span><span class="metric-value" id="wkpi-attended" style="color:#0284c7;">0</span><span class="metric-sub" id="wkpi-attend-rate">—</span></div>
@@ -210,6 +228,10 @@
             <div>
               <label style="font-size:0.76rem; font-weight:700; display:block; margin-bottom:4px;">Live Room Joining URL</label>
               <input type="url" id="wev-join-url" class="search-input" style="width:100%;" placeholder="https://webinar.gg/charakhealth">
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label style="font-size:0.76rem; font-weight:700; display:block; margin-bottom:4px;">Evergreen Webinar Invitation Video URL (YouTube / Vimeo / MP4 — leave blank to hide section)</label>
+              <input type="url" id="wev-video-url" class="search-input" style="width:100%;" placeholder="https://www.youtube.com/watch?v=... or https://.../invite.mp4">
             </div>
             <div>
               <label style="font-size:0.76rem; font-weight:700; display:block; margin-bottom:4px;">Min Sample Visitors (Alert Threshold)</label>

@@ -24,6 +24,7 @@ export const DEFAULT_WEBINAR_EVENT = {
   status: 'open', // 'open' | 'closed' | 'waitlist'
   is_active: true,
   join_url: '',
+  video_url: '',      // Evergreen webinar invitation video URL (YouTube/Vimeo/MP4)
   next_session: null, // Optional { webinar_id, date_display, time_display, start_iso, title }
   ad_spend: {},       // e.g. { google_ads: 5000, meta: 3000 }
   min_sample_visitors: 30,
@@ -70,11 +71,13 @@ export function normalizeIndianPhone(raw) {
 
 export function deriveAcquisitionSource(attr = {}) {
   const gclid = (attr.gclid || '').trim();
+  const gbraid = (attr.gbraid || '').trim();
+  const wbraid = (attr.wbraid || '').trim();
   const utmSource = (attr.utm_source || attr.utmSource || '').trim().toLowerCase();
   const utmMedium = (attr.utm_medium || attr.utmMedium || '').trim().toLowerCase();
   const referrer = (attr.referrer || '').trim().toLowerCase();
 
-  if (gclid || utmSource === 'google' || utmSource === 'google_ads' || utmSource === 'adwords') {
+  if (gclid || gbraid || wbraid || utmSource === 'google' || utmSource === 'google_ads' || utmSource === 'adwords') {
     return 'google_ads';
   }
   if (utmSource.includes('whatsapp') || utmMedium.includes('whatsapp') || utmSource === 'wa') {
@@ -294,6 +297,15 @@ export async function recordFunnelEvent({
   visitorId = null,
   sessionId = null,
   registrationId = null,
+  utmSource = null,
+  utmMedium = null,
+  utmCampaign = null,
+  utmContent = null,
+  utmTerm = null,
+  gclid = null,
+  gbraid = null,
+  wbraid = null,
+  deviceType = null,
   meta = null
 }) {
   if (!stage) return { recorded: false };
@@ -307,8 +319,9 @@ export async function recordFunnelEvent({
   delete safeMeta.concern;
 
   try {
-    // Deduplicate landing_visit per (webinarId, visitorId)
-    if (stage === 'landing_visit' && visitorId) {
+    // Deduplicate landing_visit / landing_page_view per (webinarId, visitorId)
+    const isLandingView = stage === 'landing_visit' || stage === 'landing_page_view';
+    if (isLandingView && visitorId) {
       const checkResp = await supabaseFetch(
         `webinar_event_logs?webinar_id=eq.${encodeURIComponent(webinarId)}&event_type=eq.funnel_event&email=eq.${encodeURIComponent(`visit:${visitorId}`)}&select=id&limit=1`
       );
@@ -320,7 +333,7 @@ export async function recordFunnelEvent({
       }
     }
 
-    const keyCol = (stage === 'landing_visit' && visitorId)
+    const keyCol = (isLandingView && visitorId)
       ? `visit:${visitorId}`
       : (registrationId ? `${stage}:${registrationId}` : (sessionId ? `${stage}:${sessionId}` : null));
 
@@ -337,6 +350,15 @@ export async function recordFunnelEvent({
           visitor_id: visitorId || null,
           session_id: sessionId || null,
           registration_id: registrationId || null,
+          utm_source: utmSource || null,
+          utm_medium: utmMedium || null,
+          utm_campaign: utmCampaign || null,
+          utm_content: utmContent || null,
+          utm_term: utmTerm || null,
+          gclid: gclid || null,
+          gbraid: gbraid || null,
+          wbraid: wbraid || null,
+          device_type: deviceType || null,
           meta: safeMeta,
           recorded_at: new Date().toISOString()
         },
@@ -552,6 +574,11 @@ export async function registerForWebinar({
     utm_content: attribution.utm_content || attribution.utmContent || null,
     utm_term: attribution.utm_term || attribution.utmTerm || null,
     gclid: attribution.gclid || null,
+    gbraid: attribution.gbraid || null,
+    wbraid: attribution.wbraid || null,
+    fbclid: attribution.fbclid || null,
+    referrer: attribution.referrer || null,
+    device_type: attribution.device_type || null,
     session_id: sessionId || null,
     visitor_id: visitorId || null,
     registered_at: nowIso,
@@ -598,11 +625,20 @@ export async function registerForWebinar({
   // Record DB-confirmed registration funnel event (non-PII)
   await recordFunnelEvent({
     webinarId: targetWebinarId,
-    stage: 'registration_confirmed',
+    stage: 'webinar_registration_success',
     source,
     visitorId,
     sessionId,
-    registrationId
+    registrationId,
+    utmSource: regData.utm_source,
+    utmMedium: regData.utm_medium,
+    utmCampaign: regData.utm_campaign,
+    utmContent: regData.utm_content,
+    utmTerm: regData.utm_term,
+    gclid: regData.gclid,
+    gbraid: regData.gbraid,
+    wbraid: regData.wbraid,
+    deviceType: regData.device_type
   });
 
   // Dispatch WhatsApp Confirmation (respecting opt-out)
@@ -675,6 +711,7 @@ export async function registerForWebinar({
       date_display: event.date_display,
       time_display: event.time_display,
       timezone: event.timezone,
+      start_iso: event.start_iso,
       format_note: event.format_note
     },
     confirmationMessage: buildConfirmationMessage(event),
@@ -731,7 +768,12 @@ export async function joinWebinarWaitlist({
     utm_source: attribution.utm_source || null,
     utm_medium: attribution.utm_medium || null,
     utm_campaign: attribution.utm_campaign || null,
+    utm_content: attribution.utm_content || null,
+    utm_term: attribution.utm_term || null,
     gclid: attribution.gclid || null,
+    gbraid: attribution.gbraid || null,
+    wbraid: attribution.wbraid || null,
+    device_type: attribution.device_type || null,
     session_id: sessionId,
     visitor_id: visitorId,
     created_at: new Date().toISOString()
@@ -779,6 +821,7 @@ export async function getRegistrationConfirmation(regId, webinarId) {
       date_display: event.date_display,
       time_display: event.time_display,
       timezone: event.timezone,
+      start_iso: event.start_iso,
       format_note: event.format_note
     },
     confirmationMessage: buildConfirmationMessage(event)
@@ -870,30 +913,73 @@ export async function markWebinarAttendance({
   return { ok: patchResp.ok, registration: d };
 }
 
-export async function computeWebinarAnalytics(requestedWebinarId) {
+export async function computeWebinarAnalytics(requestedWebinarId, filters = {}) {
   const event = await getActiveWebinarEvent(requestedWebinarId);
   const webinarId = event.webinar_id;
 
   const [regResp, waitResp, funnelResp] = await Promise.all([
     supabaseFetch(`webinar_event_logs?webinar_id=eq.${encodeURIComponent(webinarId)}&event_type=eq.webinar_registration&order=id.desc`),
     supabaseFetch(`webinar_event_logs?webinar_id=eq.${encodeURIComponent(webinarId)}&event_type=eq.webinar_waitlist&order=id.desc`),
-    supabaseFetch(`webinar_event_logs?webinar_id=eq.${encodeURIComponent(webinarId)}&event_type=eq.funnel_event&order=id.desc&limit=2000`)
+    supabaseFetch(`webinar_event_logs?webinar_id=eq.${encodeURIComponent(webinarId)}&event_type=eq.funnel_event&order=id.desc&limit=5000`)
   ]);
 
   const regRows = regResp.ok ? await regResp.json() : [];
   const waitRows = waitResp.ok ? await waitResp.json() : [];
   const funnelRows = funnelResp.ok ? await funnelResp.json() : [];
 
-  const registrations = (regRows || []).map(r => Object.assign({ _id: r.id, created_at: r.created_at }, r.event_data || {}));
+  const allRegistrations = (regRows || []).map(r => Object.assign({ _id: r.id, created_at: r.created_at }, r.event_data || {}));
   const waitlist = (waitRows || []).map(r => Object.assign({ _id: r.id, created_at: r.created_at }, r.event_data || {}));
-  const events = (funnelRows || []).map(r => Object.assign({ _id: r.id, created_at: r.created_at }, r.event_data || {}));
+  const allEvents = (funnelRows || []).map(r => Object.assign({ _id: r.id, created_at: r.created_at }, r.event_data || {}));
+
+  // Collect filter dropdown options before applying filters
+  const optSources = new Set();
+  const optCampaigns = new Set();
+  const optKeywords = new Set();
+  const optDevices = new Set();
+  for (const item of [...allRegistrations, ...allEvents]) {
+    if (item.source) optSources.add(item.source);
+    if (item.utm_campaign) optCampaigns.add(item.utm_campaign);
+    if (item.utm_term) optKeywords.add(item.utm_term);
+    if (item.device_type) optDevices.add(item.device_type);
+  }
+
+  // Apply optional filters (date range, source, campaign, keyword, device)
+  const dateFromMs = filters.dateFrom ? new Date(filters.dateFrom + 'T00:00:00+05:30').getTime() : NaN;
+  const dateToMs = filters.dateTo ? new Date(filters.dateTo + 'T23:59:59+05:30').getTime() : NaN;
+  const fSource = (filters.source || '').trim().toLowerCase();
+  const fCampaign = (filters.campaign || '').trim().toLowerCase();
+  const fKeyword = (filters.keyword || '').trim().toLowerCase();
+  const fDevice = (filters.device || '').trim().toLowerCase();
+
+  const matchesFilters = (item) => {
+    const tsRaw = item.recorded_at || item.registered_at || item.created_at;
+    if (tsRaw && (Number.isFinite(dateFromMs) || Number.isFinite(dateToMs))) {
+      const ts = new Date(tsRaw).getTime();
+      if (Number.isFinite(dateFromMs) && ts < dateFromMs) return false;
+      if (Number.isFinite(dateToMs) && ts > dateToMs) return false;
+    }
+    if (fSource && String(item.source || 'direct').toLowerCase() !== fSource) return false;
+    if (fCampaign && String(item.utm_campaign || '').toLowerCase() !== fCampaign) return false;
+    if (fKeyword && String(item.utm_term || '').toLowerCase() !== fKeyword) return false;
+    if (fDevice && String(item.device_type || '').toLowerCase() !== fDevice) return false;
+    return true;
+  };
+
+  const registrations = allRegistrations.filter(matchesFilters);
+  const events = allEvents.filter(matchesFilters);
 
   const initBucket = (source) => ({
     source,
     unique_visitors: 0,
     cta_clicks: 0,
     form_starts: 0,
+    form_abandonment: 0,
     registrations: 0,
+    consultation_clicks: 0,
+    call_clicks: 0,
+    video_plays: 0,
+    video_50: 0,
+    video_completes: 0,
     wa_delivered: 0,
     wa_failed: 0,
     join_clicks: 0,
@@ -916,28 +1002,48 @@ export async function computeWebinarAnalytics(requestedWebinarId) {
   let formErrors = 0;
   let duplicatePrevented = 0;
   let clientRegEvents = 0;
+  let totalConsultationClicks = 0;
+  let totalCallClicks = 0;
+  let totalVideoPlays = 0;
+  let totalVideo50 = 0;
+  let totalVideoCompletes = 0;
   const waFailures = [];
 
   for (const ev of events) {
     const src = ev.source || 'direct';
     const b = getBucket(src);
-    if (ev.stage === 'landing_visit') {
+    if (ev.stage === 'landing_visit' || ev.stage === 'landing_page_view') {
       const vid = ev.visitor_id || ev._id;
       uniqueVisitorIds.add(vid);
       if (!uniqueVisitorBySrc.has(src)) uniqueVisitorBySrc.set(src, new Set());
       uniqueVisitorBySrc.get(src).add(vid);
-    } else if (ev.stage === 'cta_click') {
+    } else if (ev.stage === 'cta_click' || ev.stage === 'register_cta_click') {
       b.cta_clicks++;
       const loc = ev.button_location || 'unknown';
       buttonLocations[loc] = (buttonLocations[loc] || 0) + 1;
-    } else if (ev.stage === 'form_start') {
+    } else if (ev.stage === 'form_start' || ev.stage === 'registration_form_start') {
       b.form_starts++;
-    } else if (ev.stage === 'registration_error') {
+    } else if (ev.stage === 'registration_error' || ev.stage === 'registration_form_error') {
       formErrors++;
     } else if (ev.stage === 'duplicate_registration_prevented') {
       duplicatePrevented++;
     } else if (ev.stage === 'client_registration_tracked') {
       clientRegEvents++;
+    } else if (ev.stage === 'consultation_click') {
+      b.consultation_clicks++;
+      totalConsultationClicks++;
+    } else if (ev.stage === 'call_click') {
+      b.call_clicks++;
+      totalCallClicks++;
+    } else if (ev.stage === 'webinar_video_play') {
+      b.video_plays++;
+      totalVideoPlays++;
+    } else if (ev.stage === 'webinar_video_50') {
+      b.video_50++;
+      totalVideo50++;
+    } else if (ev.stage === 'webinar_video_complete') {
+      b.video_completes++;
+      totalVideoCompletes++;
     } else if (ev.stage === 'wa_delivery_failed') {
       waFailures.push({
         registration_id: ev.registration_id,
@@ -996,11 +1102,23 @@ export async function computeWebinarAnalytics(requestedWebinarId) {
     }
   }
 
+  const totalCtaClicks = Array.from(bySourceMap.values()).reduce((s, x) => s + x.cta_clicks, 0);
+  const totalFormStarts = Array.from(bySourceMap.values()).reduce((s, x) => s + x.form_starts, 0);
+  for (const b of bySourceMap.values()) {
+    b.form_abandonment = Math.max(0, b.form_starts - b.registrations);
+  }
+
   const totals = {
     unique_visitors: uniqueVisitorIds.size,
-    cta_clicks: Array.from(bySourceMap.values()).reduce((s, x) => s + x.cta_clicks, 0),
-    form_starts: Array.from(bySourceMap.values()).reduce((s, x) => s + x.form_starts, 0),
+    cta_clicks: totalCtaClicks,
+    form_starts: totalFormStarts,
+    form_abandonment: Math.max(0, totalFormStarts - registrations.length),
     registrations: registrations.length,
+    consultation_clicks: totalConsultationClicks,
+    call_clicks: totalCallClicks,
+    video_plays: totalVideoPlays,
+    video_50: totalVideo50,
+    video_completes: totalVideoCompletes,
     waitlist_count: waitlist.length,
     wa_delivered: totalWaDelivered,
     wa_failed: totalWaFailed,
@@ -1016,6 +1134,7 @@ export async function computeWebinarAnalytics(requestedWebinarId) {
     visitor_to_cta_pct: pct(totals.cta_clicks, totals.unique_visitors),
     cta_to_form_start_pct: pct(totals.form_starts, totals.cta_clicks),
     form_start_to_reg_pct: pct(totals.registrations, totals.form_starts),
+    form_abandonment_pct: pct(totals.form_abandonment, totals.form_starts),
     visitor_to_reg_pct: pct(totals.registrations, totals.unique_visitors),
     reg_to_wa_delivered_pct: pct(totals.wa_delivered, totals.registrations),
     reg_to_join_click_pct: pct(totals.join_clicks, totals.registrations),
@@ -1106,6 +1225,12 @@ export async function computeWebinarAnalytics(requestedWebinarId) {
     },
     dailyChecks: checks,
     waFailures: waFailures.slice(0, 20),
+    filterOptions: {
+      sources: Array.from(optSources).sort(),
+      campaigns: Array.from(optCampaigns).sort(),
+      keywords: Array.from(optKeywords).sort(),
+      devices: Array.from(optDevices).sort()
+    },
     registrations,
     waitlist
   };

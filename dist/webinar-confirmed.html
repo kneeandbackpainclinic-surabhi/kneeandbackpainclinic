@@ -147,7 +147,13 @@
         </div>
 
         <div class="pass-actions">
-          <a href="/" class="btn btn-primary btn-block">← Return to Webinar Page</a>
+          <a href="#" id="btn-add-google-cal" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">
+            📅 Add to Google Calendar
+          </a>
+          <button type="button" id="btn-download-ics" class="btn btn-secondary btn-block">
+            Download Calendar Invite (.ics)
+          </button>
+          <a href="/" class="btn btn-secondary btn-block">← Return to Webinar Page</a>
           <a href="/blog" class="btn btn-secondary btn-block">Read Knee &amp; Back Pain Health Guides</a>
         </div>
       </div>
@@ -166,17 +172,78 @@
       var elMsg = document.getElementById('conf-main-message');
       var elDate = document.getElementById('conf-date');
       var elTime = document.getElementById('conf-time');
+      var elGCal = document.getElementById('btn-add-google-cal');
+      var elIcs = document.getElementById('btn-download-ics');
+      var activeWebinarInfo = {
+        title: 'Free Live Webinar: Recurring Knee & Back Pain | Dr. Surabhi Vaidya',
+        start_iso: '2027-01-17T11:00:00+05:30',
+        date_display: 'Sunday, 17 January 2027',
+        time_display: '11:00 AM IST'
+      };
+
+      function toUtcStamp(dt) {
+        return dt.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      }
+
+      function updateCalendarLinks(info) {
+        if (!info) return;
+        var title = info.title || activeWebinarInfo.title;
+        var startDate = info.start_iso ? new Date(info.start_iso) : new Date(activeWebinarInfo.start_iso);
+        if (isNaN(startDate.getTime())) startDate = new Date('2027-01-17T11:00:00+05:30');
+        var endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+        var details = 'Free live online webinar with Dr. Surabhi Vaidya (Charak Health Solutions). Joining details will be sent to your registered WhatsApp number. Live only — no recording.';
+
+        if (elGCal) {
+          elGCal.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+            + '&text=' + encodeURIComponent(title)
+            + '&dates=' + toUtcStamp(startDate) + '/' + toUtcStamp(endDate)
+            + '&details=' + encodeURIComponent(details)
+            + '&location=' + encodeURIComponent('Online Live Session (Joining details on WhatsApp)');
+        }
+
+        if (elIcs) {
+          elIcs.onclick = function () {
+            var ics = [
+              'BEGIN:VCALENDAR',
+              'VERSION:2.0',
+              'PRODID:-//Charak Health Solutions//Webinar//EN',
+              'BEGIN:VEVENT',
+              'UID:' + (regId || Date.now()) + '@kneeandbackpainrelief.com',
+              'DTSTAMP:' + toUtcStamp(new Date()),
+              'DTSTART:' + toUtcStamp(startDate),
+              'DTEND:' + toUtcStamp(endDate),
+              'SUMMARY:' + title.replace(/,/g, '\\,'),
+              'DESCRIPTION:' + details.replace(/,/g, '\\,'),
+              'LOCATION:Online Live Session (Joining details on WhatsApp)',
+              'END:VEVENT',
+              'END:VCALENDAR'
+            ].join('\r\n');
+            var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'dr-surabhi-webinar.ics';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+          };
+        }
+      }
 
       if (regId && elRegId) elRegId.textContent = regId;
+      updateCalendarLinks(activeWebinarInfo);
 
       function applyConfirmationInfo(info) {
         if (!info) return;
         if (info.confirmationMessage && elMsg) elMsg.textContent = info.confirmationMessage;
         if (info.webinar) {
+          activeWebinarInfo = Object.assign({}, activeWebinarInfo, info.webinar);
           if (info.webinar.date_display && elDate) elDate.textContent = info.webinar.date_display;
           if (info.webinar.time_display && elTime) {
             elTime.textContent = info.webinar.time_display + ' (' + (info.webinar.timezone || 'Asia/Kolkata') + ')';
           }
+          updateCalendarLinks(activeWebinarInfo);
         }
       }
 
@@ -187,64 +254,109 @@
         }
       } catch (e) {}
 
+      // Fire deduplicated Google Ads conversion ONLY after DB confirmation & zero PII
+      function fireConfirmedConversions() {
+        if (!regId || isRepeat) return;
+        try {
+          var dedupeKey = 'webinar_confirmed_dedupe_' + regId;
+          if (window.localStorage.getItem(dedupeKey) || window.sessionStorage.getItem(dedupeKey)) {
+            return;
+          }
+          window.localStorage.setItem(dedupeKey, '1');
+          window.sessionStorage.setItem(dedupeKey, '1');
+
+          var utmSrc = params.get('utm_source') || window.sessionStorage.getItem('lead_utm_source') || '';
+          var gclid = params.get('gclid') || window.sessionStorage.getItem('lead_gclid') || '';
+          var gbraid = params.get('gbraid') || window.sessionStorage.getItem('lead_gbraid') || '';
+          var wbraid = params.get('wbraid') || window.sessionStorage.getItem('lead_wbraid') || '';
+          var sourceLabel = (gclid || gbraid || wbraid || utmSrc === 'google' || utmSrc === 'google_ads')
+            ? 'google_ads'
+            : (utmSrc || 'direct');
+
+          // Funnel / diagnostic dataLayer event (zero PII)
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: 'webinar_registration_success',
+            webinar_id: webinarId,
+            transaction_id: regId,
+            acquisition_source: sourceLabel
+          });
+
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'webinar_registration_success', {
+              webinar_id: webinarId,
+              transaction_id: regId,
+              acquisition_source: sourceLabel
+            });
+          }
+
+          // Primary Google Ads Conversion (only when env-configured send_to exists; NO monetary value; deduplicated by transaction_id)
+          var sendTo = '';
+          try {
+            var cfg = JSON.parse(window.sessionStorage.getItem('gads_tracking_cfg') || '{}');
+            if (cfg && cfg.google_ads_webinar_send_to) sendTo = cfg.google_ads_webinar_send_to;
+          } catch (e) {}
+
+          if (sendTo && typeof window.gtag === 'function') {
+            window.gtag('event', 'conversion', {
+              send_to: sendTo,
+              transaction_id: regId
+            });
+          } else {
+            fetch('/api/get-webinar-metrics?public=1')
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (cfgData) {
+                var dynamicSendTo = cfgData && cfgData.tracking && cfgData.tracking.google_ads_webinar_send_to;
+                if (dynamicSendTo && typeof window.gtag === 'function') {
+                  window.gtag('event', 'conversion', {
+                    send_to: dynamicSendTo,
+                    transaction_id: regId
+                  });
+                } else {
+                  console.warn('Google Ads conversion label not configured (set GOOGLE_ADS_CONVERSION_ID and GOOGLE_ADS_WEBINAR_CONVERSION_LABEL).');
+                }
+              })
+              .catch(function () {});
+          }
+
+          if (typeof window.oaiq === 'function') {
+            window.oaiq('measure', 'lead_created', {
+              content_name: 'webinar_registration'
+            }, { event_id: 'webreg_' + regId });
+          }
+
+          // Report client-tracked conversion to DB for discrepancy monitoring (zero PII)
+          fetch('/api/get-webinar-metrics', {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'track',
+              webinar_id: webinarId,
+              stage: 'client_registration_tracked',
+              source: sourceLabel,
+              registration_id: regId,
+              session_id: window.sessionStorage.getItem('clinic_session_id') || null,
+              gclid: gclid,
+              gbraid: gbraid,
+              wbraid: wbraid
+            })
+          }).catch(function () {});
+        } catch (err) {}
+      }
+
       if (regId) {
         fetch('/api/lead-intake?action=webinar_confirmation&reg_id=' + encodeURIComponent(regId) + '&webinar_id=' + encodeURIComponent(webinarId))
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) {
-            if (data && data.success) applyConfirmationInfo(data);
+            if (data && data.success) {
+              applyConfirmationInfo(data);
+              if (data.found) {
+                fireConfirmedConversions();
+              }
+            }
           })
           .catch(function () {});
-      }
-
-      // Deduplicated Primary Conversion Event (ONLY when reg_id is present, NOT repeat, and NEVER on refresh; ZERO PII!)
-      if (regId && !isRepeat) {
-        try {
-          var dedupeKey = 'webinar_confirmed_dedupe_' + regId;
-          if (!window.sessionStorage.getItem(dedupeKey)) {
-            window.sessionStorage.setItem(dedupeKey, 'true');
-
-            var utmSrc = params.get('utm_source') || window.sessionStorage.getItem('lead_utm_source') || '';
-            var gclid = params.get('gclid') || window.sessionStorage.getItem('lead_gclid') || '';
-            var sourceLabel = gclid || utmSrc === 'google' ? 'google_ads' : (utmSrc || 'direct');
-
-            window.dataLayer = window.dataLayer || [];
-            window.dataLayer.push({
-              event: 'webinar_registration_confirmed',
-              webinar_id: webinarId,
-              registration_id: regId,
-              acquisition_source: sourceLabel
-            });
-
-            if (typeof window.gtag === 'function') {
-              window.gtag('event', 'webinar_registration_confirmed', {
-                webinar_id: webinarId,
-                registration_id: regId,
-                acquisition_source: sourceLabel
-              });
-            }
-
-            if (typeof window.oaiq === 'function') {
-              window.oaiq('measure', 'lead_created', {
-                content_name: 'webinar_registration'
-              }, { event_id: 'webreg_' + regId });
-            }
-
-            // Report client-tracked conversion to DB for discrepancy monitoring (zero PII)
-            fetch('/api/get-webinar-metrics', {
-              method: 'POST',
-              keepalive: true,
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'track',
-                webinar_id: webinarId,
-                stage: 'client_registration_tracked',
-                source: sourceLabel,
-                registration_id: regId,
-                session_id: window.sessionStorage.getItem('clinic_session_id') || null
-              })
-            }).catch(function () {});
-          }
-        } catch (err) {}
       }
     })();
   </script>

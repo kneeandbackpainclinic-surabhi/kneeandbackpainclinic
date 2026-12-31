@@ -23,13 +23,39 @@
     return '₹' + Number(val).toLocaleString('en-IN');
   }
 
+  function getFilterParams() {
+    const p = new URLSearchParams();
+    p.set('admin', '1');
+    const dateFrom = document.getElementById('wf-date-from')?.value || '';
+    const dateTo = document.getElementById('wf-date-to')?.value || '';
+    const source = document.getElementById('wf-source')?.value || '';
+    const campaign = document.getElementById('wf-campaign')?.value || '';
+    const keyword = document.getElementById('wf-keyword')?.value || '';
+    const device = document.getElementById('wf-device')?.value || '';
+    if (dateFrom) p.set('date_from', dateFrom);
+    if (dateTo) p.set('date_to', dateTo);
+    if (source) p.set('source', source);
+    if (campaign) p.set('campaign', campaign);
+    if (keyword) p.set('keyword', keyword);
+    if (device) p.set('device', device);
+    return p;
+  }
+
+  function populateSelect(id, items, defaultLabel) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prev = el.value;
+    el.innerHTML = `<option value="">${esc(defaultLabel)}</option>` + (items || []).map(v => `<option value="${esc(v)}" ${v === prev ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  }
+
   async function fetchWebinarAnalytics(webinarId) {
     const token = getAuthToken();
     if (!token) return;
 
     try {
-      const qs = webinarId ? `?admin=1&webinar_id=${encodeURIComponent(webinarId)}` : '?admin=1';
-      const resp = await fetch(`/api/get-webinar-metrics${qs}`, {
+      const p = getFilterParams();
+      if (webinarId) p.set('webinar_id', webinarId);
+      const resp = await fetch(`/api/get-webinar-metrics?${p.toString()}`, {
         headers: {
           Authorization: `Bearer ${token}`,
           'X-Admin-Key': token
@@ -48,7 +74,26 @@
 
   function renderWebinarDashboard() {
     if (!webinarData) return;
-    const { event, totals, rates, bySource, buttonLocations, postWebinarSummary, dailyChecks, registrations, waitlist, events } = webinarData;
+    const { event, totals, rates, bySource, buttonLocations, postWebinarSummary, dailyChecks, registrations, waitlist, events, filterOptions, trackingConfig } = webinarData;
+
+    // Populate filter dropdowns
+    if (filterOptions) {
+      populateSelect('wf-source', filterOptions.sources, 'All Sources');
+      populateSelect('wf-campaign', filterOptions.campaigns, 'All Campaigns');
+      populateSelect('wf-keyword', filterOptions.keywords, 'All Keywords');
+      populateSelect('wf-device', filterOptions.devices, 'All Devices');
+    }
+
+    // Google Ads configuration banner
+    const gadsBanner = document.getElementById('webinar-gads-banner');
+    if (gadsBanner && trackingConfig) {
+      if (!trackingConfig.configured) {
+        gadsBanner.style.display = 'block';
+        gadsBanner.innerHTML = `<strong>Google Ads Conversion Tracking Pending:</strong> Missing environment variable(s): <code>${esc((trackingConfig.missing || []).join(', '))}</code>. Primary conversion event will not fire until configured.`;
+      } else {
+        gadsBanner.style.display = 'none';
+      }
+    }
 
     // Event Selector
     const sel = document.getElementById('webinar-selector');
@@ -64,8 +109,13 @@
     set('wkpi-cta-rate', rates.visitor_to_cta_pct !== null ? `${rates.visitor_to_cta_pct}% of visitors` : '—');
     set('wkpi-starts', totals.form_starts);
     set('wkpi-starts-rate', rates.cta_to_form_start_pct !== null ? `${rates.cta_to_form_start_pct}% of CTA clicks` : '—');
+    set('wkpi-abandon', totals.form_abandonment || 0);
+    set('wkpi-abandon-rate', rates.form_abandonment_pct !== null && rates.form_abandonment_pct !== undefined ? `${rates.form_abandonment_pct}% of starts` : '—');
     set('wkpi-regs', totals.registrations);
     set('wkpi-waitlist', `Waitlist: ${totals.waitlist_count} (separate)`);
+    set('wkpi-cvr', rates.visitor_to_reg_pct !== null ? `${rates.visitor_to_reg_pct}%` : '—');
+    set('wkpi-secondary', `${totals.consultation_clicks || 0} / ${totals.call_clicks || 0}`);
+    set('wkpi-video-stats', `Video: ${totals.video_plays || 0} play / ${totals.video_50 || 0} 50% / ${totals.video_completes || 0} done`);
     set('wkpi-wa', totals.wa_delivered);
     set('wkpi-wa-fail', `${totals.wa_failed} failed`);
     set('wkpi-joins', totals.join_clicks);
@@ -137,6 +187,7 @@
     setVal('wev-start-iso', event.start_iso);
     setVal('wev-status', event.status || 'open');
     setVal('wev-join-url', event.join_url || '');
+    setVal('wev-video-url', event.video_url || '');
     setVal('wev-min-visitors', event.min_sample_visitors || 30);
     setVal('wev-min-regs', event.min_sample_registrations || 5);
     setVal('wev-ad-spend', JSON.stringify(event.ad_spend || {}));
@@ -242,6 +293,16 @@
     document.getElementById('btn-refresh-webinar')?.addEventListener('click', () => {
       fetchWebinarAnalytics(document.getElementById('webinar-selector')?.value);
     });
+    document.getElementById('btn-apply-wf-filters')?.addEventListener('click', () => {
+      fetchWebinarAnalytics(document.getElementById('webinar-selector')?.value);
+    });
+    document.getElementById('btn-reset-wf-filters')?.addEventListener('click', () => {
+      ['wf-date-from', 'wf-date-to', 'wf-source', 'wf-campaign', 'wf-keyword', 'wf-device'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      fetchWebinarAnalytics(document.getElementById('webinar-selector')?.value);
+    });
     document.getElementById('webinar-selector')?.addEventListener('change', (e) => {
       fetchWebinarAnalytics(e.target.value);
     });
@@ -268,6 +329,7 @@
           registration_closes_at: document.getElementById('wev-start-iso')?.value.trim(),
           status: document.getElementById('wev-status')?.value,
           join_url: document.getElementById('wev-join-url')?.value.trim(),
+          video_url: document.getElementById('wev-video-url')?.value.trim(),
           min_sample_visitors: Number(document.getElementById('wev-min-visitors')?.value) || 30,
           min_sample_registrations: Number(document.getElementById('wev-min-regs')?.value) || 5,
           ad_spend: adSpend
